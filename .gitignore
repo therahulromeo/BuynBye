@@ -1,0 +1,62 @@
+# ============================================================
+# BUY & BYE - Root .gitignore
+# Keep application source code and required project assets tracked.
+# ============================================================
+
+# Environment variables and secrets
+**/.env
+**/.env.*
+!**/.env.example
+
+# Dependencies
+**/node_modules/
+
+# Build output and test coverage
+**/dist/
+**/dist-ssr/
+**/build/
+**/coverage/
+
+# Local databases, dumps, and runtime data
+*.sql
+*.sqlite
+*.sqlite3
+*.db
+buyandbye-backend/data/
+**/data/store.json
+**/data/*.json
+
+# Logs and caches
+**/logs/
+**/*.log
+**/npm-debug.log*
+**/yarn-debug.log*
+**/yarn-error.log*
+**/.oxlintcache
+
+# Installer files
+*.exe
+
+# Temporary files
+*.tmp
+*.temp
+*.swp
+*.swo
+
+# Operating system files
+.DS_Store
+._*
+Thumbs.db
+ehthumbs.db
+
+# IDE settings
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# IMPORTANT:
+# Do NOT ignore buyandbye-admin/, buyandbye-backend/, buyandbye-customer/,
+# src/, services/, Images/, index.html, README.md, or package-lock.json.
+# Keep backend/uploads/ tracked if it contains product images required by
+# the deployed app. If uploads are runtime-generated, use cloud storage
+# and add that specific folder to .gitignore instead.
