@@ -5,7 +5,7 @@ import axios from 'axios';
  * Configured to connect with the Java Spring Boot backend
  */
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api',
+  baseURL: import.meta.env.VITE_API_BASE_URL || 'https://buynbye-jv8z.onrender.com',
   timeout: 15000,
   headers: {
     'Content-Type': 'application/json',

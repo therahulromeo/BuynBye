@@ -3,7 +3,7 @@
  * Communicates with buyandbye-backend on http://localhost:8080/api
  */
 
-const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api';
+const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://buynbye-jv8z.onrender.com';
 
 export async function request(endpoint, options = {}) {
   const url = `${BASE_URL}${endpoint}`;
