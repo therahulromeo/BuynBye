@@ -1,9 +1,36 @@
 /**
- * Base API Client for BuyAndBye Customer Store
- * Communicates with buyandbye-backend on http://localhost:8080/api
+ * Base API Client for BuyAndBye Customer Store.
+ * Routes are mounted at /api on the backend. Accept either
+ * https://host or https://host/api so a missing suffix still hits the right path.
  */
 
-const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://buynbye-jv8z.onrender.com';
+const DEFAULT_API_BASE = 'https://buynbye-jv8z.onrender.com/api';
+
+export function getApiBaseUrl() {
+  const raw = String(import.meta.env.VITE_API_BASE_URL || DEFAULT_API_BASE).trim().replace(/\/+$/, '');
+  if (!raw) return DEFAULT_API_BASE;
+  return /\/api$/i.test(raw) ? raw : `${raw}/api`;
+}
+
+export function getBackendOrigin() {
+  return getApiBaseUrl().replace(/\/api$/i, '');
+}
+
+/** Turn stored /uploads paths and localhost upload URLs into the deployed backend origin. */
+export function resolveMediaUrl(url) {
+  if (!url || typeof url !== 'string') return url || '';
+  const trimmed = url.trim();
+  if (trimmed.startsWith('/uploads/')) {
+    return `${getBackendOrigin()}${trimmed}`;
+  }
+  const localUpload = trimmed.match(/^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?(\/uploads\/.*)$/i);
+  if (localUpload) {
+    return `${getBackendOrigin()}${localUpload[1]}`;
+  }
+  return trimmed;
+}
+
+const BASE_URL = getApiBaseUrl();
 
 export async function request(endpoint, options = {}) {
   const url = `${BASE_URL}${endpoint}`;

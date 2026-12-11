@@ -1,11 +1,19 @@
 import axios from 'axios';
 
 /**
- * Base Axios instance for BuyAndBye Admin REST API
- * Configured to connect with the Java Spring Boot backend
+ * Base Axios instance for BuyAndBye Admin REST API.
+ * Routes live under /api. A host-only VITE_API_BASE_URL still works.
  */
+const DEFAULT_API_BASE = 'https://buynbye-jv8z.onrender.com/api';
+
+export function getApiBaseUrl() {
+  const raw = String(import.meta.env.VITE_API_BASE_URL || DEFAULT_API_BASE).trim().replace(/\/+$/, '');
+  if (!raw) return DEFAULT_API_BASE;
+  return /\/api$/i.test(raw) ? raw : `${raw}/api`;
+}
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || 'https://buynbye-jv8z.onrender.com',
+  baseURL: getApiBaseUrl(),
   timeout: 15000,
   headers: {
     'Content-Type': 'application/json',

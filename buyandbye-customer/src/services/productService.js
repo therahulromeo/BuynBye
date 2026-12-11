@@ -1,4 +1,4 @@
-import api from './api';
+import api, { resolveMediaUrl } from './api';
 import { INITIAL_PRODUCTS, CATEGORIES } from '../data/catalogData';
 
 export const productService = {
@@ -125,8 +125,13 @@ export const productService = {
               status: p.status || 'active',
               rating: p.rating || 4.8,
               reviews_count: p.reviews_count || 12,
-              image: p.image || '',
-              images: p.images && p.images.length > 0 ? p.images : p.image ? [p.image] : [],
+              image: resolveMediaUrl(p.image || p.media?.primary_image || ''),
+              images:
+                p.images && p.images.length > 0
+                  ? p.images.map((img) => resolveMediaUrl(img))
+                  : p.image
+                    ? [resolveMediaUrl(p.image)]
+                    : [],
               sizes: (() => {
                 if (Array.isArray(p.sizes) && p.sizes.length > 0) {
                   return p.sizes.filter(
@@ -173,7 +178,10 @@ export const productService = {
       if (res.success && res.data) {
         const raw = res.data.categories || res.data;
         if (Array.isArray(raw) && raw.length > 0) {
-          return raw;
+          return raw.map((cat) => ({
+            ...cat,
+            image: resolveMediaUrl(cat.image || ''),
+          }));
         }
       }
     } catch (e) {

@@ -5,7 +5,7 @@ import { requestLogger } from './middleware/loggerMiddleware.js';
 import { notFoundHandler, errorHandler } from './middleware/errorMiddleware.js';
 import { isMongoConnected } from './config/db.js';
 import { profileAdStore } from './data/dataStore.js';
-import { UPLOADS_DIR } from './utils/imageStorage.js';
+import { UPLOADS_DIR, readStoredUpload } from './utils/imageStorage.js';
 
 // Route imports
 import authRoutes from './routes/authRoutes.js';
@@ -70,6 +70,19 @@ app.use(
     immutable: true,
   })
 );
+
+// Render disk is ephemeral. Serve uploads saved in MongoDB when the file is missing.
+app.get(/^\/uploads\/.+/, async (req, res, next) => {
+  try {
+    const stored = await readStoredUpload(req.path);
+    if (!stored) return next();
+    res.setHeader('Content-Type', stored.mime);
+    res.setHeader('Cache-Control', 'public, max-age=604800, immutable');
+    return res.send(stored.data);
+  } catch (err) {
+    return next(err);
+  }
+});
 
 // Logging
 app.use(requestLogger);

@@ -3,6 +3,8 @@ import path from 'path';
 import crypto from 'crypto';
 import sharp from 'sharp';
 import { fileURLToPath } from 'url';
+import { isMongoConnected } from '../config/db.js';
+import StoredUpload from '../models/StoredUpload.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -20,8 +22,9 @@ const MIME_TO_EXT = {
 };
 
 export function getPublicBackendUrl() {
-  if (process.env.PUBLIC_BACKEND_URL && process.env.PUBLIC_BACKEND_URL.trim()) {
-    return process.env.PUBLIC_BACKEND_URL.trim().replace(/\/+$/, '');
+  const explicit = process.env.PUBLIC_BACKEND_URL || process.env.RENDER_EXTERNAL_URL || '';
+  if (explicit.trim()) {
+    return explicit.trim().replace(/\/+$/, '');
   }
   const port = Number(process.env.PORT) || 8080;
   return `http://localhost:${port}`;
@@ -81,7 +84,39 @@ export async function saveProductImageToDisk(rawImage, productId = '') {
     await fs.promises.writeFile(destPath, buffer);
   }
 
-  return `/uploads/products/${fileName}`;
+  const publicPath = `/uploads/products/${fileName}`;
+  await persistUploadBuffer(publicPath, buffer, ext === 'svg' ? 'image/svg+xml' : `image/${ext === 'jpg' ? 'jpeg' : ext}`);
+  return publicPath;
+}
+
+/**
+ * Keep a copy of the file in MongoDB. Render's disk is wiped on restart,
+ * so /uploads requests can be served from this record when the file is gone.
+ */
+export async function persistUploadBuffer(publicPath, buffer, mime = 'image/webp') {
+  if (!isMongoConnected() || !publicPath || !buffer) return;
+  try {
+    await StoredUpload.findOneAndUpdate(
+      { path: publicPath },
+      { $set: { path: publicPath, mime, data: buffer } },
+      { upsert: true }
+    );
+  } catch (err) {
+    console.warn('[imageStorage] Could not persist upload in MongoDB:', err.message);
+  }
+}
+
+export async function readStoredUpload(publicPath) {
+  if (!isMongoConnected() || !publicPath) return null;
+  try {
+    const doc = await StoredUpload.findOne({ path: publicPath }).select('mime data').lean();
+    if (!doc?.data) return null;
+    const data = Buffer.isBuffer(doc.data) ? doc.data : Buffer.from(doc.data.buffer || doc.data);
+    return { mime: doc.mime || 'image/webp', data };
+  } catch (err) {
+    console.warn('[imageStorage] Could not read stored upload:', err.message);
+    return null;
+  }
 }
 
 /**
@@ -92,6 +127,10 @@ export function toPublicImageUrl(imageUrl) {
   const trimmed = imageUrl.trim();
   if (trimmed.startsWith('/uploads/')) {
     return `${getPublicBackendUrl()}${trimmed}`;
+  }
+  const localUpload = trimmed.match(/^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?(\/uploads\/.*)$/i);
+  if (localUpload) {
+    return `${getPublicBackendUrl()}${localUpload[1]}`;
   }
   return trimmed;
 }

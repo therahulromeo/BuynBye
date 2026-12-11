@@ -7,11 +7,12 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { orderService } from '../services/orderService';
 import { productService } from '../services/productService';
+import { getApiBaseUrl } from '../services/api';
 import { formatCurrency } from '../utils/formatters';
 import LoadingSpinner from '../components/common/LoadingSpinner';
 
 const ORDER_POLL_INTERVAL_MS = 8000;
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api').replace(/\/+$/, '');
+const API_BASE_URL = getApiBaseUrl();
 
 function formatRelativeTime(dateInput) {
   if (!dateInput) return 'Just now';

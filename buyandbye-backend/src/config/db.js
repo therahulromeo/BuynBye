@@ -85,11 +85,33 @@ export async function initMongoDB() {
   const uri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/buyandbye';
 
   try {
+    const isRemote = !/localhost|127\.0\.0\.1/i.test(uri);
+    const attempts = isRemote ? 3 : 1;
+    const timeout = isRemote ? 20000 : 8000;
     console.log(`[MongoDB] Connecting to MongoDB: ${uri.replace(/:([^:@]{3})[^:@]*@/, ':***@')} ...`);
-    await mongoose.connect(uri, {
-      dbName: 'buyandbye',
-      serverSelectionTimeoutMS: 8000,
-    });
+
+    let lastError = null;
+    for (let attempt = 1; attempt <= attempts; attempt += 1) {
+      try {
+        await mongoose.connect(uri, {
+          dbName: 'buyandbye',
+          serverSelectionTimeoutMS: timeout,
+        });
+        lastError = null;
+        break;
+      } catch (error) {
+        lastError = error;
+        console.warn(`[MongoDB] Attempt ${attempt}/${attempts} failed: ${error.message}`);
+        await mongoose.disconnect().catch(() => {});
+        if (attempt < attempts) {
+          await new Promise((resolve) => setTimeout(resolve, 2000));
+        }
+      }
+    }
+
+    if (lastError) {
+      throw lastError;
+    }
 
     isConnectedState = true;
     console.log(`[MongoDB] Connected successfully to database: "${mongoose.connection.name}"`);
