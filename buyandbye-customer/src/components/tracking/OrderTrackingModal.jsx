@@ -102,8 +102,8 @@ export default function OrderTrackingModal() {
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
-        <div className="modal-header">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+        <div className="modal-header" style={{ flexWrap: 'wrap', gap: '0.75rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', minWidth: 0 }}>
             <div
               style={{
                 width: '36px',
@@ -159,8 +159,8 @@ export default function OrderTrackingModal() {
               <div style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--dark-800)', marginBottom: '0.5rem' }}>
                 Lookup by Order ID or Mobile Number:
               </div>
-              <form onSubmit={handleSearch} style={{ display: 'flex', gap: '0.75rem' }}>
-                <div style={{ flex: 1, position: 'relative' }}>
+              <form onSubmit={handleSearch} style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap' }}>
+                <div style={{ flex: '1 1 200px', minWidth: 0, position: 'relative' }}>
                   <input
                     type="text"
                     placeholder="Enter 10-digit mobile or Order ID (e.g. BNB-ORD-1082)"
@@ -355,7 +355,7 @@ export default function OrderTrackingModal() {
               )}
 
               {/* Order Items */}
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.65rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.65rem' }}>
                 <h4 style={{ fontSize: '0.9rem', fontWeight: 800, color: 'var(--dark-900)', textTransform: 'uppercase' }}>
                   Items in Shipment ({trackedOrder.items?.length || 0})
                 </h4>

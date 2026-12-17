@@ -309,10 +309,8 @@ export default function OrderHistoryModal() {
 
                     {/* Logistics & Address Info */}
                     <div
+                      className="order-dest-queue-grid"
                       style={{
-                        display: 'grid',
-                        gridTemplateColumns: '1.3fr 1fr',
-                        gap: '1rem',
                         padding: '0.75rem 0',
                         fontSize: '0.825rem',
                         color: 'var(--dark-600)',
@@ -404,13 +402,13 @@ export default function OrderHistoryModal() {
                               fontSize: '0.825rem',
                             }}
                           >
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: 1 }}>
                               <img
                                 src={it.image || 'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=100&auto=format&fit=crop&q=80'}
                                 alt=""
-                                style={{ width: '32px', height: '36px', objectFit: 'cover', borderRadius: '4px' }}
+                                style={{ width: '32px', height: '36px', objectFit: 'cover', borderRadius: '4px', flexShrink: 0 }}
                               />
-                              <div>
+                              <div style={{ minWidth: 0 }}>
                                 <span style={{ fontWeight: 700, color: 'var(--dark-900)' }}>{it.name}</span>
                                 <span style={{ color: 'var(--dark-500)', marginLeft: '6px', fontSize: '0.75rem' }}>
                                   (Size: {it.size || 'L'}, Qty: {it.quantity})

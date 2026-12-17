@@ -41,7 +41,7 @@ export default function Navbar() {
       if (setOrderHistoryPageOpen) setOrderHistoryPageOpen(false);
       setSelectedCategory('all');
       setSearchQuery('');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo(0, 0);
     }
   };
 
@@ -51,7 +51,7 @@ export default function Navbar() {
     if (setCheckoutOpen) setCheckoutOpen(false);
     if (setOrderHistoryPageOpen) setOrderHistoryPageOpen(false);
     if (setAiStylistOpen) setAiStylistOpen(true);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo(0, 0);
   };
 
   const handleTrendingClick = (e) => {
@@ -261,28 +261,11 @@ export default function Navbar() {
 
       {/* Mobile Drawer Menu */}
       {mobileMenuOpen && (
-        <div
-          style={{
-            padding: '1rem 1.5rem',
-            background: '#FFFFFF',
-            borderTop: '1px solid var(--border-light)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '0.75rem',
-          }}
-        >
+        <div className="mobile-drawer-menu">
           {navItems.map((item) => (
             <button
               key={item.id}
-              style={{
-                textAlign: 'left',
-                padding: '0.75rem',
-                borderRadius: '8px',
-                fontWeight: 600,
-                background: 'transparent',
-                color: 'var(--dark-800)',
-                cursor: 'pointer',
-              }}
+              className="mobile-drawer-link"
               onClick={() => {
                 setMobileMenuOpen(false);
                 item.action();
@@ -291,7 +274,7 @@ export default function Navbar() {
               {item.label}
             </button>
           ))}
-          <div style={{ paddingTop: '0.5rem', borderTop: '1px solid var(--border-light)', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+          <div className="mobile-drawer-actions">
             <button
               className="btn btn-outline"
               style={{

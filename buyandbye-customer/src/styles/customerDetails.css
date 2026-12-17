@@ -19,6 +19,23 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.checkout-nav-left {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.checkout-nav-right {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
 }
 
 .checkout-back-link {
@@ -49,6 +66,10 @@
   grid-template-columns: 1.35fr 0.85fr;
   gap: 2.5rem;
   align-items: start;
+}
+
+.checkout-page-grid > * {
+  min-width: 0;
 }
 
 /* Step Progress Indicator */
@@ -120,6 +141,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.65rem;
   margin-bottom: 1.5rem;
   padding-bottom: 1rem;
   border-bottom: 1px solid var(--border-subtle);
@@ -192,6 +215,8 @@
 
 .mobile-raw-input {
   flex: 1;
+  min-width: 0;
+  width: 100%;
   padding: 0.75rem 1rem;
   border: none;
   font-size: 1.05rem;
@@ -265,6 +290,9 @@
   .checkout-page-grid {
     grid-template-columns: 1fr;
   }
+  .checkout-order-summary-card {
+    position: static;
+  }
 }
 
 /* Form Grids Responsive */
@@ -288,6 +316,16 @@
     padding: 1.25rem;
     border-radius: 16px;
   }
+  .checkout-order-summary-card {
+    padding: 1.25rem;
+    border-radius: 16px;
+  }
+  .address-option-card {
+    padding: 1rem;
+  }
+  .step-tracker-divider {
+    display: none !important;
+  }
   .card-title-text {
     font-size: 1.1rem;
   }
@@ -310,6 +348,12 @@
     width: 28px;
     height: 28px;
     font-size: 0.75rem;
+  }
+}
+
+@media (max-width: 440px) {
+  .checkout-ssl-text {
+    display: none;
   }
 }
 
@@ -355,6 +399,7 @@
   border-radius: 10px;
   padding: 0.95rem 1.15rem;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.02);
+  overflow-wrap: anywhere;
 }
 
 .new-profile-banner {

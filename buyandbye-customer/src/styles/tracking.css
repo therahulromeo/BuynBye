@@ -213,6 +213,9 @@
     padding: 0.85rem 1rem;
     font-size: 0.825rem;
   }
+  .tracking-live-badge {
+    display: none !important;
+  }
 }
 
 /* Order History Cards Responsive */

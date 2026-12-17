@@ -858,6 +858,37 @@ export default function AIStylistPage({ onBack }) {
     >
       {/* Responsive Styles */}
       <style>{`
+        .ai-stylist-header-inner {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          flex-wrap: wrap;
+        }
+        .ai-quick-prompts-wrap {
+          display: flex;
+          gap: 6px;
+          flex-wrap: wrap;
+          align-items: center;
+        }
+        .ai-user-bubble {
+          max-width: min(82%, 520px);
+        }
+        .ai-assistant-wrap {
+          max-width: 88%;
+        }
+        .ai-products-grid {
+          display: grid;
+          gap: 10px;
+          width: 100%;
+        }
+        .ai-products-grid.multi {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .ai-products-grid.single {
+          grid-template-columns: 1fr;
+          max-width: 280px;
+        }
         @media (max-width: 860px) {
           .ai-stylist-main-row {
             flex-direction: column !important;
@@ -866,6 +897,31 @@ export default function AIStylistPage({ onBack }) {
             width: 100% !important;
             position: static !important;
             margin-bottom: 12px !important;
+          }
+          .ai-quick-prompts-wrap {
+            width: 100%;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            scrollbar-width: none;
+            -webkit-overflow-scrolling: touch;
+            padding-bottom: 2px;
+          }
+          .ai-quick-prompts-wrap::-webkit-scrollbar {
+            display: none;
+          }
+          .ai-quick-prompts-wrap button {
+            flex-shrink: 0;
+          }
+        }
+        @media (max-width: 600px) {
+          .ai-assistant-wrap {
+            max-width: 96%;
+          }
+          .ai-user-bubble {
+            max-width: 90%;
+          }
+          .ai-stylist-chat-input {
+            font-size: 16px !important;
           }
         }
         @media (max-width: 580px) {
@@ -877,6 +933,14 @@ export default function AIStylistPage({ onBack }) {
             margin: 4px 0 !important;
           }
         }
+        @media (max-width: 480px) {
+          .ai-products-grid.multi {
+            grid-template-columns: 1fr;
+          }
+          .ai-products-grid.single {
+            max-width: 100%;
+          }
+        }
       `}</style>
 
       {/* 1. Header Bar with Cute AI Robot */}
@@ -884,18 +948,15 @@ export default function AIStylistPage({ onBack }) {
         style={{
           backgroundColor: '#FFFFFF',
           borderBottom: '1px solid #E5E7EB',
-          padding: '8px 16px',
+          padding: '8px 12px',
           flexShrink: 0,
         }}
       >
         <div
+          className="ai-stylist-header-inner"
           style={{
             maxWidth: fullLastProduct ? '1040px' : '720px',
             margin: '0 auto',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '10px',
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -956,7 +1017,7 @@ export default function AIStylistPage({ onBack }) {
           </div>
 
           {/* Quick Prompts & Wishlist Combo */}
-          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
+          <div className="ai-quick-prompts-wrap">
             <button
               onClick={() => {
                 if (!wishlist || wishlist.length === 0) {
@@ -1065,8 +1126,8 @@ export default function AIStylistPage({ onBack }) {
               {/* User Chatbox: ONLY THIS HAS BLUE BACKGROUND */}
               {msg.role === 'user' ? (
                 <div
+                  className="ai-user-bubble"
                   style={{
-                    maxWidth: '80%',
                     padding: '8px 14px',
                     borderRadius: '16px 16px 3px 16px',
                     backgroundColor: '#2563EB', // Blue ONLY for user message bubble
@@ -1082,8 +1143,9 @@ export default function AIStylistPage({ onBack }) {
               ) : (
                 /* Assistant Chatbox: Neutral Soft Gray with Cute Robot Avatar */
                 <div
+                  className="ai-assistant-wrap"
                   style={{
-                    maxWidth: '88%',
+                    width: '100%',
                     display: 'flex',
                     flexDirection: 'column',
                     gap: '8px',
@@ -1153,6 +1215,8 @@ export default function AIStylistPage({ onBack }) {
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'space-between',
+                                flexWrap: 'wrap',
+                                gap: '6px',
                               }}
                             >
                               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -1500,13 +1564,7 @@ export default function AIStylistPage({ onBack }) {
                     </div>
                   ) : msg.products && msg.products.length > 0 ? (
                     <div
-                      style={{
-                        display: 'grid',
-                        gridTemplateColumns: msg.products.length === 1 ? '1fr' : 'repeat(2, 1fr)',
-                        gap: '10px',
-                        width: '100%',
-                        maxWidth: msg.products.length === 1 ? '280px' : '100%',
-                      }}
+                      className={`ai-products-grid ${msg.products.length === 1 ? 'single' : 'multi'}`}
                     >
                       {msg.products.slice(0, 5).map((p) => (
                         <div
@@ -1737,7 +1795,8 @@ export default function AIStylistPage({ onBack }) {
                 alignItems: 'center',
                 gap: '10px',
                 padding: '12px 18px',
-                minWidth: '250px',
+                minWidth: 0,
+                maxWidth: '100%',
                 background: '#F8FAFC',
                 borderRadius: '16px',
                 width: 'fit-content',
@@ -1963,7 +2022,7 @@ export default function AIStylistPage({ onBack }) {
         style={{
           backgroundColor: '#2563EB', // Blue background for the user chat bar section
           borderTop: '1px solid #1D4ED8',
-          padding: '10px 16px',
+          padding: '10px 12px max(10px, env(safe-area-inset-bottom))',
           flexShrink: 0,
         }}
       >
@@ -1986,12 +2045,15 @@ export default function AIStylistPage({ onBack }) {
           >
             <input
               type="text"
+              className="ai-stylist-chat-input"
               placeholder="Search products: e.g. 'Red shirt', 'baggy jeans', 'watches'..."
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value)}
               disabled={loading}
               style={{
                 flex: 1,
+                minWidth: 0,
+                width: '100%',
                 border: 'none',
                 background: 'transparent',
                 outline: 'none',

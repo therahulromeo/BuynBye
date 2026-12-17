@@ -145,7 +145,7 @@ export default function ProductQuickViewModal() {
 
         <div className="modal-body quickview-grid">
           {/* Left: Gallery */}
-          <div>
+          <div style={{ minWidth: 0 }}>
             <div
               style={{
                 borderRadius: '16px',
@@ -198,8 +198,8 @@ export default function ProductQuickViewModal() {
           </div>
 
           {/* Right: Details & Buying Controls */}
-          <div style={{ display: 'flex', flexDirection: 'column' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem', flexWrap: 'wrap' }}>
               <span style={{ fontSize: '0.8rem', color: 'var(--dark-500)', fontWeight: 600 }}>
                 SKU: {product.sku || `BNB-${product.product_id}`}
               </span>
@@ -210,7 +210,7 @@ export default function ProductQuickViewModal() {
               )}
             </div>
 
-            <h2 style={{ fontSize: '1.6rem', fontWeight: 800, color: 'var(--dark-900)', lineHeight: 1.25, marginBottom: '0.5rem' }}>
+            <h2 style={{ fontSize: 'clamp(1.25rem, 3.5vw, 1.6rem)', fontWeight: 800, color: 'var(--dark-900)', lineHeight: 1.25, marginBottom: '0.5rem' }}>
               {product.product_name}
             </h2>
 
@@ -230,8 +230,8 @@ export default function ProductQuickViewModal() {
             </div>
 
             {/* Price Row */}
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.75rem', marginBottom: '1.5rem', paddingBottom: '1rem', borderBottom: '1px solid var(--border-subtle)' }}>
-              <span style={{ fontFamily: 'var(--font-display)', fontSize: '2rem', fontWeight: 800, color: 'var(--dark-950)' }}>
+            <div style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1.5rem', paddingBottom: '1rem', borderBottom: '1px solid var(--border-subtle)' }}>
+              <span style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(1.55rem, 4vw, 2rem)', fontWeight: 800, color: 'var(--dark-950)' }}>
                 ₹{price}
               </span>
               <span className="badge badge-success">Inclusive of all taxes</span>
@@ -286,7 +286,7 @@ export default function ProductQuickViewModal() {
             )}
 
             {/* Quantity Stepper */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '1.75rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '1.75rem', flexWrap: 'wrap' }}>
               <span style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--dark-900)' }}>Quantity:</span>
               <div className="cart-item-stepper" style={{ margin: 0 }}>
                 <button
@@ -315,7 +315,7 @@ export default function ProductQuickViewModal() {
               <button
                 type="button"
                 className="btn btn-primary btn-lg"
-                style={{ flex: 1 }}
+                style={{ flex: '1 1 140px' }}
                 onClick={handleAddToCart}
               >
                 <ShoppingBag size={18} /> Add to Bag
@@ -323,7 +323,7 @@ export default function ProductQuickViewModal() {
               <button
                 type="button"
                 className="btn btn-yellow btn-lg"
-                style={{ flex: 1 }}
+                style={{ flex: '1 1 140px' }}
                 onClick={handleBuyNow}
               >
                 <Zap size={18} /> Buy Now
@@ -345,7 +345,7 @@ export default function ProductQuickViewModal() {
             </div>
 
             {/* Assurance Badges */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.75rem', borderTop: '1px solid var(--border-light)', paddingTop: '1rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(115px, 1fr))', gap: '0.75rem', borderTop: '1px solid var(--border-light)', paddingTop: '1rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.75rem', color: 'var(--dark-700)' }}>
                 <Truck size={16} color="var(--primary-500)" />
                 <span>2-Day Delivery</span>

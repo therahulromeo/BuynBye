@@ -454,7 +454,7 @@ export default function CustomerProfileModal() {
   };
 
   return (
-    <div style={{ minHeight: '80vh', background: '#F8FAFC', padding: '2rem 1.5rem' }}>
+    <div style={{ minHeight: '80vh', background: '#F8FAFC', padding: 'clamp(0.75rem, 3vw, 2rem) clamp(0.75rem, 3vw, 1.5rem)' }}>
       <div
         style={{
           maxWidth: '760px',
@@ -510,7 +510,7 @@ export default function CustomerProfileModal() {
         </div>
 
         {/* Modal Body */}
-        <div className="modal-body" style={{ padding: '1.5rem' }}>
+        <div className="modal-body" style={{ padding: 'clamp(1rem, 3vw, 1.5rem)' }}>
           {customerProfile ? (
             /* ACTIVE PROFILE VIEW */
             <div>
@@ -811,16 +811,16 @@ export default function CustomerProfileModal() {
                       Account Credentials
                     </div>
                     <div className="profile-form-grid-2" style={{ gap: '1rem', fontSize: '0.875rem' }}>
-                      <div>
+                      <div style={{ minWidth: 0 }}>
                         <div style={{ color: 'var(--dark-500)', fontSize: '0.75rem', fontWeight: 600 }}>Registered Email ID</div>
-                        <div style={{ fontWeight: 800, color: 'var(--dark-900)', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '5px' }}>
-                          <Mail size={14} color="var(--primary-600)" /> {customerProfile.email || '—'}
+                        <div style={{ fontWeight: 800, color: 'var(--dark-900)', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '5px', overflowWrap: 'anywhere' }}>
+                          <Mail size={14} color="var(--primary-600)" style={{ flexShrink: 0 }} /> {customerProfile.email || '—'}
                         </div>
                       </div>
-                      <div>
+                      <div style={{ minWidth: 0 }}>
                         <div style={{ color: 'var(--dark-500)', fontSize: '0.75rem', fontWeight: 600 }}>Registered Phone Number</div>
                         <div style={{ fontWeight: 800, color: 'var(--primary-700)', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '5px' }}>
-                          <Phone size={14} color="var(--primary-600)" /> {customerProfile.phone ? `+91 ${customerProfile.phone}` : '—'}
+                          <Phone size={14} color="var(--primary-600)" style={{ flexShrink: 0 }} /> {customerProfile.phone ? `+91 ${customerProfile.phone}` : '—'}
                         </div>
                       </div>
                     </div>
@@ -878,10 +878,10 @@ export default function CustomerProfileModal() {
                         </div>
                       </div>
 
-                      <div>
+                      <div style={{ minWidth: 0 }}>
                         <div style={{ color: 'var(--dark-500)', fontSize: '0.75rem', fontWeight: 600 }}>Email Address</div>
-                        <div style={{ fontWeight: 700, color: 'var(--dark-800)', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '5px' }}>
-                          <Mail size={14} /> {customerProfile.email}
+                        <div style={{ fontWeight: 700, color: 'var(--dark-800)', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '5px', overflowWrap: 'anywhere' }}>
+                          <Mail size={14} style={{ flexShrink: 0 }} /> {customerProfile.email}
                         </div>
                       </div>
                     </div>
@@ -1547,12 +1547,12 @@ function OtpVerificationStep({
           marginBottom: '1rem',
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-          <div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1rem' }}>
+          <div style={{ minWidth: 0 }}>
             <div style={{ fontSize: '0.8rem', color: 'var(--dark-500)' }}>
               Verification code sent to:
             </div>
-            <div style={{ fontWeight: 800, fontSize: '0.95rem', color: 'var(--dark-900)' }}>
+            <div style={{ fontWeight: 800, fontSize: '0.95rem', color: 'var(--dark-900)', overflowWrap: 'anywhere' }}>
               {targetEmail}
             </div>
           </div>
@@ -1605,6 +1605,8 @@ function OtpVerificationStep({
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: '6px',
             }}
           >
             <span style={{ color: 'var(--dark-600)', display: 'flex', alignItems: 'center', gap: '6px' }}>

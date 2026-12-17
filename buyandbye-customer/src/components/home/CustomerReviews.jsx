@@ -10,7 +10,7 @@ export default function CustomerReviews() {
           <span className="badge badge-yellow" style={{ marginBottom: '0.5rem' }}>
             VERIFIED BUYERS
           </span>
-          <h2 style={{ fontSize: '2.2rem', fontWeight: 800, color: 'var(--dark-900)' }}>
+          <h2 className="reviews-heading">
             Loved by Over 10,000+ Men Across India
           </h2>
           <p style={{ color: 'var(--dark-500)', fontSize: '0.95rem', marginTop: '0.5rem' }}>

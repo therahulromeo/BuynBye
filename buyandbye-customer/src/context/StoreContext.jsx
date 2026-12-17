@@ -87,7 +87,7 @@ export function StoreProvider({ children }) {
   const openProductDetailPage = useCallback((prod) => {
     setSelectedProduct(prod);
     setQuickViewProduct(null);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo(0, 0);
   }, []);
 
   // Customer Profile State (Persisted in localStorage under buyandbye_customer_profile)
@@ -205,7 +205,7 @@ export function StoreProvider({ children }) {
     setCheckoutOpenState(false);
     setSelectedProductState(null);
     navigate('/');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo(0, 0);
     try {
       localStorage.removeItem('buyandbye_customer_profile');
       localStorage.removeItem('buyandbye_last_order');
@@ -229,7 +229,7 @@ export function StoreProvider({ children }) {
     setSelectedProductState(null);
     setOrderHistoryPageOpenState(true);
     navigate('/orders');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo(0, 0);
   }, [refreshOrders, navigate]);
 
   // Global Reset to Home: no matter where the customer is, clicking logo brings them to homepage
@@ -244,7 +244,7 @@ export function StoreProvider({ children }) {
     setSelectedCategory('all');
     setSearchQuery('');
     navigate('/');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo(0, 0);
   }, [navigate]);
 
   // Track Order Directly: navigates to Order History page where live tracking is below each order
@@ -256,7 +256,7 @@ export function StoreProvider({ children }) {
     setAiStylistOpen(false);
     setSelectedProduct(null);
     setOrderHistoryPageOpen(true);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo(0, 0);
   }, [lastPlacedOrder, refreshOrders]);
 
   // Promo Code State

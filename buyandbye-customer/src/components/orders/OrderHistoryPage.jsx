@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import '../../styles/customerDetails.css';
 import '../../styles/tracking.css';
+import FilterSidebar from '../shop/FilterSidebar';
 
 export default function OrderHistoryPage({ onBack }) {
   const { orders, addToCart, setCartOpen, customerProfile, setProfileModalOpen } = useStore();
@@ -137,7 +138,7 @@ export default function OrderHistoryPage({ onBack }) {
       {/* Top Header Navigation */}
       <header className="checkout-page-nav" style={{ position: 'sticky', top: 0, zIndex: 30 }}>
         <div className="container-wide checkout-page-nav-inner">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
+          <div className="checkout-nav-left">
             <button className="checkout-back-link" onClick={onBack}>
               <ArrowLeft size={16} /> Back to Store
             </button>
@@ -145,20 +146,20 @@ export default function OrderHistoryPage({ onBack }) {
               <img
                 src="/logo.png"
                 alt="BUY & BYE Mens Clothing"
-                style={{ height: '46px', width: 'auto', objectFit: 'contain' }}
+                style={{ height: '42px', width: 'auto', objectFit: 'contain' }}
               />
             </a>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+          <div className="checkout-nav-right">
             <span
               style={{
                 background: 'var(--primary-50)',
                 color: 'var(--primary-800)',
                 border: '1px solid var(--primary-200)',
-                fontSize: '0.825rem',
+                fontSize: '0.78rem',
                 fontWeight: 800,
-                padding: '4px 12px',
+                padding: '4px 10px',
                 borderRadius: '20px',
               }}
             >
@@ -177,7 +178,7 @@ export default function OrderHistoryPage({ onBack }) {
       </header>
 
       {/* Main Page Content */}
-      <main style={{ padding: '2.5rem 0 4.5rem' }}>
+      <main className="checkout-main-content">
         <div className="container-wide" style={{ maxWidth: '960px' }}>
           {/* Page Title Header */}
           <div style={{ marginBottom: '2rem' }}>
@@ -203,7 +204,7 @@ export default function OrderHistoryPage({ onBack }) {
                 </span>
               )}
             </div>
-            <h1 style={{ fontSize: '2.1rem', fontWeight: 900, color: 'var(--dark-900)', letterSpacing: '-0.02em' }}>
+            <h1 style={{ fontSize: 'clamp(1.55rem, 4vw, 2.1rem)', fontWeight: 900, color: 'var(--dark-900)', letterSpacing: '-0.02em' }}>
               Order History
             </h1>
             <p style={{ color: 'var(--dark-500)', fontSize: '0.975rem', marginTop: '4px' }}>
@@ -211,6 +212,10 @@ export default function OrderHistoryPage({ onBack }) {
                 ? `Showing only your personal orders placed under ${customerProfile.name}. Click "Track Order" to view real-time delivery status.`
                 : 'Sign in to access your private order history, delivery status, and real-time order tracking.'}
             </p>
+          </div>
+
+          <div style={{ marginBottom: '1.5rem' }}>
+            <FilterSidebar />
           </div>
 
           {/* Condition 1: If User is Not Logged In */}
@@ -368,7 +373,7 @@ export default function OrderHistoryPage({ onBack }) {
                         </div>
                       </div>
 
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
                         {getStatusBadge(ord.order_status)}
 
                         <div style={{ textAlign: 'right' }}>
@@ -383,7 +388,7 @@ export default function OrderHistoryPage({ onBack }) {
                     </div>
 
                     {/* 2. ORDER ITEMS PREVIEW (Order ID swapped into item position) */}
-                    <div style={{ padding: '1.25rem 1.5rem' }}>
+                    <div style={{ padding: 'clamp(0.9rem, 3vw, 1.25rem) clamp(1rem, 3vw, 1.5rem)' }}>
                       <div style={{ fontSize: '0.8rem', fontWeight: 800, color: 'var(--dark-700)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '0.75rem' }}>
                         Purchased Items ({ord.items?.length || 0})
                       </div>
@@ -443,7 +448,7 @@ export default function OrderHistoryPage({ onBack }) {
                           Payment Method: <strong>{ord.payment_method}</strong> ({ord.payment_status || 'Paid'})
                         </div>
 
-                        <div style={{ display: 'flex', gap: '0.75rem' }}>
+                        <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap' }}>
                           <button
                             className="btn btn-outline btn-sm"
                             onClick={() => handleReorder(ord)}
@@ -470,7 +475,7 @@ export default function OrderHistoryPage({ onBack }) {
                       <div
                         className="animate-fade-in"
                         style={{
-                          padding: '1.5rem',
+                          padding: 'clamp(1rem, 3vw, 1.5rem)',
                           background: 'linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%)',
                           borderTop: '1.5px solid var(--border-light)',
                         }}

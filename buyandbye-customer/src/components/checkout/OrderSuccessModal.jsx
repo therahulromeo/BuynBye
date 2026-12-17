@@ -64,7 +64,7 @@ export default function OrderSuccessModal({ order, onClose }) {
   const timelineInfo = getTimelineProgress(order.order_status);
 
   return (
-    <div style={{ minHeight: '82vh', background: '#F8FAFC', padding: '2rem 1.5rem' }}>
+    <div style={{ minHeight: '82vh', background: '#F8FAFC', padding: 'clamp(1rem, 3vw, 2rem) clamp(0.75rem, 3vw, 1.5rem)' }}>
       <div
         style={{
           maxWidth: '780px',
@@ -95,7 +95,7 @@ export default function OrderSuccessModal({ order, onClose }) {
             <CheckCircle2 size={38} />
           </div>
 
-          <h2 style={{ fontSize: '1.75rem', fontWeight: 900, color: 'var(--dark-900)', marginBottom: '0.25rem' }}>
+          <h2 style={{ fontSize: 'clamp(1.35rem, 4vw, 1.75rem)', fontWeight: 900, color: 'var(--dark-900)', marginBottom: '0.25rem' }}>
             Thank You for Your Order!
           </h2>
           <p style={{ color: 'var(--dark-500)', fontSize: '0.925rem', marginBottom: '1rem' }}>
@@ -103,7 +103,7 @@ export default function OrderSuccessModal({ order, onClose }) {
           </p>
 
           {/* Order ID Badge with 1-Click Copy */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', marginBottom: '1.5rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '1.5rem' }}>
             <div className="order-code-badge" style={{ margin: 0, fontSize: '1rem', padding: '0.35rem 1rem' }}>
               ORDER ID: {order.order_id}
             </div>
@@ -127,6 +127,7 @@ export default function OrderSuccessModal({ order, onClose }) {
               <Truck size={18} />
               <span>Track your order</span>
               <span
+                className="tracking-live-badge"
                 style={{
                   background: '#ECFDF5',
                   color: '#059669',

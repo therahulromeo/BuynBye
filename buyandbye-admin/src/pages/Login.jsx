@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import api from '../services/api';
 import Button from '../components/common/Button';
 
 const ADMIN_EMAIL = 'therahulmuthuraman@gmail.com';
@@ -51,6 +52,14 @@ const Login = () => {
       navigate(from, { replace: true });
     }
   }, [isAuthenticated, navigate, location]);
+
+  // Wake up Render server in background while the user enters their name
+  useEffect(() => {
+    if (isAuthenticated) return;
+    api.get('/health', { timeout: 45000 }).catch(() => {
+      // Ignore silent wake-up failure; actual login click will surface any error
+    });
+  }, [isAuthenticated]);
 
   const handleResetStep = () => {
     setOtpSent(false);

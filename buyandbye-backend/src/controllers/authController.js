@@ -127,14 +127,32 @@ export const authController = {
         console.warn('[AuthController] loginLogStore.create failed:', logErr.message);
       }
 
-      // Email: login alert + OTP to the fixed admin email
-      await sendAdminLoginAlertEmail({
+      // Send login alert non-blocking so OTP request never waits on two sequential mail handshakes
+      sendAdminLoginAlertEmail({
         toEmail: SINGLE_ADMIN_EMAIL,
         visitorName,
         timestamp: attemptTime,
         stage: 'Login Attempt (OTP Requested)',
+      }).catch((err) => {
+        console.warn('[AuthController] Admin login alert email failed:', err.message);
       });
-      await sendAdminOtpEmail(SINGLE_ADMIN_EMAIL, otp, 'Admin', visitorName, attemptTime);
+
+      const emailResult = await sendAdminOtpEmail(
+        SINGLE_ADMIN_EMAIL,
+        otp,
+        'Admin',
+        visitorName,
+        attemptTime
+      );
+
+      if (!emailResult?.delivered && process.env.NODE_ENV === 'production') {
+        return res.status(503).json({
+          success: false,
+          message:
+            'Server is online, but OTP email delivery failed or timed out (outbound SMTP is likely blocked or credentials are invalid). Configure RESEND_API_KEY in Render environment variables.',
+          details: emailResult?.error || undefined,
+        });
+      }
 
       return res.json({
         success: true,

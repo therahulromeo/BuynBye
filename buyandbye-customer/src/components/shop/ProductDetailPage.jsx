@@ -22,6 +22,7 @@ import {
   Share2,
 } from 'lucide-react';
 import ProductCard from './ProductCard';
+import FilterSidebar from './FilterSidebar';
 import CuteAIRobot from '../common/CuteAIRobot';
 import '../../styles/products.css';
 import '../../styles/cart.css';
@@ -48,14 +49,14 @@ export default function ProductDetailPage({ product, onBack }) {
     } else if (setSelectedProduct) {
       setSelectedProduct(targetProd);
     }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo(0, 0);
   };
 
   const { showToast } = useToast();
 
   // Scroll to top on mount or when product changes
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo(0, 0);
   }, [product?.product_id]);
 
   const isFavorited = product ? isInWishlist(product.product_id) : false;
@@ -268,7 +269,7 @@ export default function ProductDetailPage({ product, onBack }) {
             <ArrowLeft size={16} /> Back to Catalog
           </button>
 
-          <nav style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.825rem', color: 'var(--dark-500)' }}>
+          <nav className="pdp-breadcrumbs">
             <span style={{ cursor: 'pointer', color: 'var(--primary-600)', fontWeight: 600 }} onClick={onBack}>
               Home
             </span>
@@ -292,11 +293,16 @@ export default function ProductDetailPage({ product, onBack }) {
         </div>
       </div>
 
-      <div className="container-wide" style={{ paddingTop: '1.5rem' }}>
+      <div className="container-wide" style={{ paddingTop: '1rem' }}>
+        {/* Filter Section (Horizontal Bar on Desktop, Dropdown on Mobile) */}
+        <div style={{ marginBottom: '1.25rem' }}>
+          <FilterSidebar />
+        </div>
+
         {/* Main Product Showcase Grid */}
         <div className="pdp-showcase-grid">
           {/* Left Column: Image Gallery */}
-          <div>
+          <div style={{ minWidth: 0 }}>
             <div
               style={{
                 borderRadius: '16px',
@@ -398,7 +404,7 @@ export default function ProductDetailPage({ product, onBack }) {
           </div>
 
           {/* Right Column: Purchasing & Product Details */}
-          <div style={{ display: 'flex', flexDirection: 'column' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
             {/* Meta Tags */}
             {(product.type || product.shirt_type || product.sleeves || product.sleeve_type) && (
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.5rem', flexWrap: 'wrap' }}>
@@ -416,20 +422,12 @@ export default function ProductDetailPage({ product, onBack }) {
             )}
 
             {/* Product Title */}
-            <h1
-              style={{
-                fontSize: '1.9rem',
-                fontWeight: 800,
-                color: 'var(--dark-950)',
-                lineHeight: 1.25,
-                marginBottom: '0.75rem',
-              }}
-            >
+            <h1 className="pdp-title">
               {product.product_name}
             </h1>
 
             {/* Ratings & Reviews */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1.25rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1.25rem', flexWrap: 'wrap' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '2px', color: 'var(--yellow-500)' }}>
                 {[1, 2, 3, 4, 5].map((s) => (
                   <Star key={s} size={17} fill="var(--yellow-500)" />
@@ -444,19 +442,8 @@ export default function ProductDetailPage({ product, onBack }) {
             </div>
 
             {/* Price Box */}
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'baseline',
-                gap: '1rem',
-                padding: '1rem',
-                background: '#F8FAFC',
-                borderRadius: '12px',
-                marginBottom: '1.5rem',
-                border: '1px solid var(--border-light)',
-              }}
-            >
-              <span style={{ fontFamily: 'var(--font-display)', fontSize: '2.25rem', fontWeight: 800, color: 'var(--dark-950)' }}>
+            <div className="pdp-price-box">
+              <span className="pdp-price-value">
                 ₹{Math.round(product.price)}
               </span>
               <span style={{ fontSize: '0.75rem', color: 'var(--dark-400)', marginLeft: 'auto' }}>
@@ -709,22 +696,16 @@ export default function ProductDetailPage({ product, onBack }) {
               <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--dark-800)', display: 'block', marginBottom: '0.5rem' }}>
                 Check Estimated Delivery Date:
               </span>
-              <form onSubmit={handlePincodeCheck} style={{ display: 'flex', gap: '8px' }}>
+              <form onSubmit={handlePincodeCheck} className="pdp-pincode-form">
                 <input
                   type="text"
                   maxLength={6}
                   placeholder="Enter 6-digit Pincode (e.g. 560034)"
                   value={pincode}
                   onChange={(e) => setPincode(e.target.value.replace(/\D/g, ''))}
-                  style={{
-                    flex: 1,
-                    padding: '8px 12px',
-                    borderRadius: '8px',
-                    border: '1px solid var(--border-light)',
-                    fontSize: '0.875rem',
-                  }}
+                  className="pdp-pincode-input"
                 />
-                <button type="submit" className="btn btn-outline btn-sm" style={{ fontWeight: 700 }}>
+                <button type="submit" className="btn btn-outline btn-sm" style={{ fontWeight: 700, flexShrink: 0 }}>
                   Check
                 </button>
               </form>
@@ -784,7 +765,7 @@ export default function ProductDetailPage({ product, onBack }) {
                   </ul>
                 </div>
               ) : (
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', fontSize: '0.85rem' }}>
+                <div className="pdp-specs-grid">
                   <div style={{ padding: '8px 12px', background: '#F8FAFC', borderRadius: '6px' }}>
                     <span style={{ color: 'var(--dark-400)', display: 'block', fontSize: '0.75rem' }}>Fit Type</span>
                     <strong style={{ color: 'var(--dark-800)' }}>{product.fit || 'Regular / Tailored Fit'}</strong>
@@ -810,16 +791,7 @@ export default function ProductDetailPage({ product, onBack }) {
         {/* Complete Your Look Section (AI Stylist cross-category coordinated look) */}
         {completeLookItems.length > 0 && (
           <div style={{ marginTop: '3.5rem', marginBottom: '2.5rem' }}>
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                flexWrap: 'wrap',
-                gap: '1rem',
-                marginBottom: '1.5rem',
-              }}
-            >
+            <div className="pdp-look-header">
               <div>
                 <div
                   style={{
@@ -839,7 +811,7 @@ export default function ProductDetailPage({ product, onBack }) {
                   <Sparkles size={13} />
                   <span>AI STYLIST COORDINATED OUTFIT</span>
                 </div>
-                <h3 style={{ fontSize: '1.65rem', fontWeight: 800, color: 'var(--dark-900)' }}>
+                <h3 style={{ fontSize: 'clamp(1.25rem, 3vw, 1.65rem)', fontWeight: 800, color: 'var(--dark-900)' }}>
                   Complete your look
                 </h3>
                 <p style={{ fontSize: '0.875rem', color: 'var(--dark-500)', marginTop: '2px' }}>
@@ -849,16 +821,7 @@ export default function ProductDetailPage({ product, onBack }) {
 
               <button
                 onClick={handleAddEntireLook}
-                className="btn btn-yellow"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  fontWeight: 700,
-                  padding: '0.65rem 1.25rem',
-                  borderRadius: '10px',
-                  boxShadow: '0 4px 12px rgba(234, 179, 8, 0.25)',
-                }}
+                className="btn btn-yellow pdp-look-btn"
               >
                 <ShoppingBag size={18} />
                 <span>Add Look to Cart ({completeLookItems.length} items • ₹{lookTotalPrice})</span>
@@ -866,13 +829,7 @@ export default function ProductDetailPage({ product, onBack }) {
             </div>
 
             {/* Grid of matching pieces */}
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-                gap: '1.25rem',
-              }}
-            >
+            <div className="pdp-look-grid">
               {completeLookItems.map((item) => (
                 <div
                   key={item.product.product_id}
@@ -886,6 +843,7 @@ export default function ProductDetailPage({ product, onBack }) {
                     border: '1.5px solid #E2E8F0',
                     boxShadow: '0 4px 12px rgba(15, 23, 42, 0.05)',
                     cursor: 'pointer',
+                    minWidth: 0,
                   }}
                 >
                   <div
@@ -893,6 +851,8 @@ export default function ProductDetailPage({ product, onBack }) {
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
+                      flexWrap: 'wrap',
+                      gap: '6px',
                       padding: '4px 6px 10px 6px',
                       borderBottom: '1px solid #F1F5F9',
                       marginBottom: '8px',
@@ -938,25 +898,23 @@ export default function ProductDetailPage({ product, onBack }) {
         {/* Related Menswear Products */}
         {relatedProducts.length > 0 && (
           <div style={{ marginTop: '3rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.5rem' }}>
+            <div className="pdp-related-header">
               <div>
-                <h3 style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--dark-900)' }}>
+                <h3 style={{ fontSize: 'clamp(1.2rem, 2.8vw, 1.5rem)', fontWeight: 800, color: 'var(--dark-900)' }}>
                   You May Also Like
                 </h3>
                 <p style={{ fontSize: '0.875rem', color: 'var(--dark-500)', marginTop: '2px' }}>
                   Complete your wardrobe with these matching customer favorites
                 </p>
               </div>
-              <button onClick={onBack} className="btn btn-outline btn-sm" style={{ fontWeight: 700 }}>
+              <button onClick={onBack} className="btn btn-outline btn-sm" style={{ fontWeight: 700, flexShrink: 0 }}>
                 View All Collection
               </button>
             </div>
 
             <div className="products-grid">
               {relatedProducts.map((p) => (
-                <div key={p.product_id} onClick={() => handleOpenProduct(p)} style={{ cursor: 'pointer' }}>
-                  <ProductCard product={p} />
-                </div>
+                <ProductCard key={p.product_id} product={p} />
               ))}
             </div>
           </div>

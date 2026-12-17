@@ -58,18 +58,12 @@ export default function ProductGrid() {
 
   if (loadingProducts) {
     return (
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))',
-          gap: '1.75rem',
-        }}
-      >
-        {[1, 2, 3, 4, 5, 6].map((n) => (
+      <div className="products-grid">
+        {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
           <div
             key={n}
             style={{
-              height: '380px',
+              height: '360px',
               borderRadius: '16px',
               backgroundColor: '#E2E8F0',
               animation: 'pulse 1.5s infinite ease-in-out',

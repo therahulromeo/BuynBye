@@ -161,24 +161,16 @@ export default function Footer() {
               Subscribe for early access to limited seasonal drops and receive a 10% coupon code.
             </p>
 
-            <form onSubmit={handleSubscribe} style={{ display: 'flex', gap: '0.5rem' }}>
+            <form onSubmit={handleSubscribe} className="footer-newsletter-form">
               <input
                 type="email"
                 placeholder="Enter your email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                style={{
-                  flex: 1,
-                  padding: '0.65rem 0.85rem',
-                  borderRadius: '8px',
-                  background: 'rgba(255, 255, 255, 0.08)',
-                  border: '1px solid rgba(255, 255, 255, 0.2)',
-                  color: '#FFFFFF',
-                  fontSize: '0.85rem',
-                }}
+                className="footer-newsletter-input"
               />
-              <button type="submit" className="btn btn-yellow btn-sm" style={{ padding: '0 1rem' }}>
+              <button type="submit" className="btn btn-yellow btn-sm" style={{ padding: '0 1rem', flexShrink: 0 }}>
                 <ArrowRight size={16} />
               </button>
             </form>
@@ -204,7 +196,7 @@ export default function Footer() {
             © 2026 BUY & BYE — Mens Clothing. All Rights Reserved. Crafted with high distinction.
           </div>
 
-          <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
+          <div className="footer-payments">
             <span>UPI</span>
             <span>•</span>
             <span>Visa</span>

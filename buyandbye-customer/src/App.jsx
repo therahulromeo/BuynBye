@@ -1,6 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Routes, Route, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { SlidersHorizontal, X } from 'lucide-react';
 import { ToastProvider } from './context/ToastContext';
 import { StoreProvider, useStore } from './context/StoreContext';
 import AnnouncementBar from './components/layout/AnnouncementBar';
@@ -74,7 +73,7 @@ class ErrorBoundary extends React.Component {
 import './styles/global.css';
 import './styles/products.css';
 
-function CategoryPage({ setMobileFilterOpen }) {
+function CategoryPage() {
   const { categoryName } = useParams();
   const { selectedCategory, setSelectedCategory, filteredProducts } = useStore();
 
@@ -114,43 +113,6 @@ function CategoryPage({ setMobileFilterOpen }) {
             </div>
           </div>
 
-          <div className="mobile-filter-strip">
-            <button
-              className="mobile-filter-open-btn"
-              onClick={() => setMobileFilterOpen(true)}
-              aria-label="Open Filter Options"
-            >
-              <SlidersHorizontal size={14} />
-              <span>Filters</span>
-              {selectedCategory && selectedCategory !== 'all' && (
-                <span className="mobile-filter-badge">1</span>
-              )}
-            </button>
-
-            <div className="mobile-filter-quick-pills">
-              {[
-                { id: 'all', label: 'All' },
-                { id: 'shirt', label: 'Shirts' },
-                { id: 't-shirts', label: 'T-Shirts' },
-                { id: 'pants', label: 'Pants' },
-                { id: 'accessories', label: 'Accessories' },
-              ].map((cat) => {
-                const isActive =
-                  selectedCategory === cat.id ||
-                  (cat.id === 'shirt' && (selectedCategory?.includes('shirt') || selectedCategory === 'formal-shirts' || selectedCategory === 'casual-shirts'));
-                return (
-                  <button
-                    key={cat.id}
-                    className={`quick-filter-chip ${isActive ? 'active' : ''}`}
-                    onClick={() => setSelectedCategory(cat.id)}
-                  >
-                    {cat.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
           <div className="catalog-layout">
             <FilterSidebar />
             <ProductGrid />
@@ -162,6 +124,135 @@ function CategoryPage({ setMobileFilterOpen }) {
       <WishlistDrawer />
       <ProductQuickViewModal />
       <SizeGuideModal />
+    </div>
+  );
+}
+
+function ProductRoute({ placedOrder, setPlacedOrder }) {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const { products, selectedProduct } = useStore();
+
+  const activeProduct =
+    (selectedProduct && Number(selectedProduct.product_id) === Number(id) ? selectedProduct : null) ||
+    products.find((p) => Number(p.product_id) === Number(id));
+
+  useEffect(() => {
+    if (activeProduct?.product_name) {
+      document.title = `${activeProduct.product_name} | BUY & BYE`;
+    }
+  }, [activeProduct]);
+
+  if (!activeProduct) {
+    return <Navigate to="/" replace />;
+  }
+
+  return (
+    <div className="store-app-wrapper">
+      <AnnouncementBar />
+      <Navbar />
+      <ProductDetailPage
+        key={activeProduct.product_id}
+        product={activeProduct}
+        onBack={() => navigate('/')}
+      />
+      <Footer />
+      <QuickCartDrawer />
+      <WishlistDrawer />
+      <ProductQuickViewModal />
+      <SizeGuideModal />
+      <OrderSuccessModal order={placedOrder} onClose={() => setPlacedOrder(null)} />
+    </div>
+  );
+}
+
+function FloatingAIBot() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [botHovered, setBotHovered] = useState(false);
+  const [pastHero, setPastHero] = useState(false);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setPastHero(window.scrollY > 420);
+    };
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  if (location.pathname !== '/') return null;
+
+  const isVisible = pastHero;
+  return (
+    <div
+      className="floating-ai-cta-wrap"
+      style={{
+        position: 'fixed',
+        right: '24px',
+        bottom: '24px',
+        zIndex: 999,
+        opacity: isVisible ? 1 : 0,
+        transform: isVisible ? 'translateY(0)' : 'translateY(16px)',
+        pointerEvents: isVisible ? 'auto' : 'none',
+        transition: 'opacity 0.35s ease, transform 0.35s ease',
+      }}
+    >
+      <style>{`
+        @media (max-width: 640px) {
+          .floating-ai-cta-wrap {
+            right: 16px !important;
+            bottom: 16px !important;
+          }
+          .floating-ai-cta-btn {
+            width: 54px !important;
+            height: 54px !important;
+            padding: 0 !important;
+          }
+          .floating-ai-cta-label {
+            display: none !important;
+          }
+        }
+      `}</style>
+      <button
+        type="button"
+        className="floating-ai-cta-btn"
+        onClick={() => navigate('/ai-stylist')}
+        aria-label="Enter AI Mode!"
+        onMouseEnter={() => setBotHovered(true)}
+        onMouseLeave={() => setBotHovered(false)}
+        style={{
+          background: 'linear-gradient(135deg, rgba(56, 189, 248, 0.62) 0%, rgba(37, 99, 235, 0.56) 100%)',
+          backdropFilter: 'blur(16px)',
+          WebkitBackdropFilter: 'blur(16px)',
+          color: '#FFFFFF',
+          textShadow: '0 1px 2px rgba(15, 23, 42, 0.35)',
+          border: '2px solid rgba(224, 242, 254, 0.95)',
+          borderRadius: '9999px',
+          width: botHovered ? '205px' : '64px',
+          height: '64px',
+          padding: botHovered ? '0 20px' : '0',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: botHovered ? '10px' : '0px',
+          cursor: 'pointer',
+          fontWeight: 800,
+          fontSize: '0.92rem',
+          letterSpacing: '0.4px',
+          boxShadow: botHovered
+            ? '0 14px 36px rgba(37, 99, 235, 0.55), 0 0 22px rgba(56, 189, 248, 0.55), inset 0 2px 4px rgba(255, 255, 255, 0.8)'
+            : '0 10px 28px rgba(37, 99, 235, 0.42), 0 0 16px rgba(56, 189, 248, 0.4), inset 0 2px 4px rgba(255, 255, 255, 0.75)',
+          overflow: 'hidden',
+          transition: 'all 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
+          whiteSpace: 'nowrap',
+        }}
+      >
+        <div style={{ flexShrink: 0, display: 'flex', alignItems: 'center' }}>
+          <CuteAIRobot size={botHovered ? 32 : 40} variant="wave" headOnly />
+        </div>
+        {botHovered && <span className="floating-ai-cta-label">Enter AI Mode!</span>}
+      </button>
     </div>
   );
 }
@@ -184,23 +275,20 @@ function MainStore() {
   } = useStore();
 
   const [placedOrder, setPlacedOrder] = useState(null);
-  const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
-  const [botHovered, setBotHovered] = useState(false);
-  const [pastHero, setPastHero] = useState(false);
-
-  useEffect(() => {
-    const handleScroll = () => {
-      setPastHero(window.scrollY > 420);
-    };
-    handleScroll();
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
   const location = useLocation();
   const navigate = useNavigate();
+  const prevPathRef = useRef(location.pathname);
+
+  // Always load every newly opened route from the top
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [location.pathname]);
 
   useEffect(() => {
     const path = location.pathname;
+    const prevPath = prevPathRef.current;
+    prevPathRef.current = path;
+
     if (path === '/profile') {
       document.title = 'My Account | BUY & BYE';
     } else if (path === '/orders') {
@@ -219,47 +307,14 @@ function MainStore() {
         ? `${selectedProduct.product_name} | BUY & BYE`
         : 'Product Details | BUY & BYE';
     } else if (path === '/') {
-      setSelectedCategory('all');
+      if (prevPath !== '/') {
+        setSelectedCategory('all');
+      }
       document.title = "BUY & BYE | Premium Men's Clothing";
     } else {
       document.title = "BUY & BYE | Premium Men's Clothing";
     }
   }, [location.pathname, selectedProduct, setSelectedCategory]);
-
-  const ProductRoute = () => {
-    const { id } = useParams();
-    const activeProduct =
-      (selectedProduct && Number(selectedProduct.product_id) === Number(id) ? selectedProduct : null) ||
-      products.find((p) => Number(p.product_id) === Number(id));
-
-    useEffect(() => {
-      if (activeProduct?.product_name) {
-        document.title = `${activeProduct.product_name} | BUY & BYE`;
-      }
-    }, [activeProduct]);
-
-    if (!activeProduct) {
-      return <Navigate to="/" replace />;
-    }
-
-    return (
-      <div className="store-app-wrapper">
-        <AnnouncementBar />
-        <Navbar />
-        <ProductDetailPage
-          key={activeProduct.product_id}
-          product={activeProduct}
-          onBack={() => navigate('/')}
-        />
-        <Footer />
-        <QuickCartDrawer />
-        <WishlistDrawer />
-        <ProductQuickViewModal />
-        <SizeGuideModal />
-        <OrderSuccessModal order={placedOrder} onClose={() => setPlacedOrder(null)} />
-      </div>
-    );
-  };
 
   const homePage = (
     <div className="store-app-wrapper">
@@ -295,6 +350,7 @@ function MainStore() {
           </div>
 
           <div className="catalog-layout">
+            <FilterSidebar />
             <ProductGrid />
           </div>
         </div>
@@ -313,26 +369,6 @@ function MainStore() {
       <SizeGuideModal />
       <OrderSuccessModal order={placedOrder} onClose={() => setPlacedOrder(null)} />
       <CustomerProfileModal />
-
-      {/* Mobile Filter Drawer */}
-      {mobileFilterOpen && (
-        <div className="mobile-filter-modal-overlay" onClick={() => setMobileFilterOpen(false)}>
-          <div className="mobile-filter-modal-panel" onClick={(e) => e.stopPropagation()}>
-            <div className="mobile-filter-header">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 800, fontSize: '1.05rem', color: 'var(--dark-900)' }}>
-                <SlidersHorizontal size={17} color="var(--primary-600)" />
-                <span>Filters &amp; Categories</span>
-              </div>
-              <button className="drawer-close-btn" onClick={() => setMobileFilterOpen(false)}>
-                <X size={18} />
-              </button>
-            </div>
-            <div className="mobile-filter-body">
-              <FilterSidebar isMobile onClose={() => setMobileFilterOpen(false)} />
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 
@@ -345,6 +381,9 @@ function MainStore() {
           element={
             <div className="store-app-wrapper">
               <Navbar />
+              <div className="container-wide" style={{ paddingTop: '1.25rem' }}>
+                <FilterSidebar />
+              </div>
               <CustomerProfileModal />
               <Footer />
             </div>
@@ -396,7 +435,7 @@ function MainStore() {
         <Route
           path="/ai-stylist"
           element={
-            <div className="store-app-wrapper" style={{ height: '100vh', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+            <div className="store-app-wrapper ai-stylist-shell">
               <AnnouncementBar />
               <Navbar />
               <AIStylistPage onBack={() => navigate('/')} />
@@ -407,67 +446,12 @@ function MainStore() {
             </div>
           }
         />
-        <Route path="/category/:categoryName" element={<CategoryPage setMobileFilterOpen={setMobileFilterOpen} />} />
-        <Route path="/product/:id" element={<ProductRoute />} />
+        <Route path="/category/:categoryName" element={<CategoryPage />} />
+        <Route path="/product/:id" element={<ProductRoute placedOrder={placedOrder} setPlacedOrder={setPlacedOrder} />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
 
-      {location.pathname === '/' && (() => {
-        const isVisible = pastHero;
-        return (
-          <div
-            style={{
-              position: 'fixed',
-              right: '28px',
-              bottom: '28px',
-              zIndex: 999,
-              opacity: isVisible ? 1 : 0,
-              transform: isVisible ? 'translateY(0)' : 'translateY(16px)',
-              pointerEvents: isVisible ? 'auto' : 'none',
-              transition: 'opacity 0.35s ease, transform 0.35s ease',
-            }}
-          >
-            <button
-              type="button"
-              onClick={() => navigate('/ai-stylist')}
-              aria-label="Enter AI Mode!"
-              onMouseEnter={() => setBotHovered(true)}
-              onMouseLeave={() => setBotHovered(false)}
-              style={{
-                background: 'linear-gradient(135deg, rgba(56, 189, 248, 0.62) 0%, rgba(37, 99, 235, 0.56) 100%)',
-                backdropFilter: 'blur(16px)',
-                WebkitBackdropFilter: 'blur(16px)',
-                color: '#FFFFFF',
-                textShadow: '0 1px 2px rgba(15, 23, 42, 0.35)',
-                border: '2px solid rgba(224, 242, 254, 0.95)',
-                borderRadius: '9999px',
-                width: botHovered ? '205px' : '64px',
-                height: '64px',
-                padding: botHovered ? '0 20px' : '0',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: botHovered ? '10px' : '0px',
-                cursor: 'pointer',
-                fontWeight: 800,
-                fontSize: '0.92rem',
-                letterSpacing: '0.4px',
-                boxShadow: botHovered
-                  ? '0 14px 36px rgba(37, 99, 235, 0.55), 0 0 22px rgba(56, 189, 248, 0.55), inset 0 2px 4px rgba(255, 255, 255, 0.8)'
-                  : '0 10px 28px rgba(37, 99, 235, 0.42), 0 0 16px rgba(56, 189, 248, 0.4), inset 0 2px 4px rgba(255, 255, 255, 0.75)',
-                overflow: 'hidden',
-                transition: 'all 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              <div style={{ flexShrink: 0, display: 'flex', alignItems: 'center' }}>
-                <CuteAIRobot size={botHovered ? 32 : 40} variant="wave" headOnly />
-              </div>
-              {botHovered && <span>Enter AI Mode!</span>}
-            </button>
-          </div>
-        );
-      })()}
+      <FloatingAIBot />
     </>
   );
 }

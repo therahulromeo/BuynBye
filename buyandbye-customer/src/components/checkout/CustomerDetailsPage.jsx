@@ -125,7 +125,7 @@ export default function CustomerDetailsPage({ onBack, onOrderSuccess }) {
         return;
       }
       setStep(2);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo(0, 0);
       showToast(`Proceeding with saved account address for ${customerProfile.name}`, 'success');
       return;
     }
@@ -153,7 +153,7 @@ export default function CustomerDetailsPage({ onBack, onOrderSuccess }) {
     }
 
     setStep(2);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo(0, 0);
     showToast('Delivery address & customer details registered!', 'success');
   };
 
@@ -243,7 +243,7 @@ export default function CustomerDetailsPage({ onBack, onOrderSuccess }) {
       {/* Top Navigation */}
       <header className="checkout-page-nav">
         <div className="container-wide checkout-page-nav-inner">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
+          <div className="checkout-nav-left">
             <button className="checkout-back-link" onClick={onBack}>
               <ArrowLeft size={16} /> Back to Store
             </button>
@@ -251,14 +251,14 @@ export default function CustomerDetailsPage({ onBack, onOrderSuccess }) {
               <img
                 src="/logo.png"
                 alt="BUY & BYE Mens Clothing"
-                style={{ height: '48px', width: 'auto', objectFit: 'contain' }}
+                style={{ height: '42px', width: 'auto', objectFit: 'contain' }}
               />
             </a>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem', color: '#059669', fontWeight: 700 }}>
-            <Lock size={16} />
-            <span>256-Bit SSL Encrypted Checkout</span>
+          <div className="checkout-nav-right" style={{ fontSize: '0.82rem', color: '#059669', fontWeight: 700 }}>
+            <Lock size={15} />
+            <span className="checkout-ssl-text">256-Bit SSL Encrypted Checkout</span>
           </div>
         </div>
       </header>
@@ -273,7 +273,7 @@ export default function CustomerDetailsPage({ onBack, onOrderSuccess }) {
               <span>1. Customer Details & Delivery Address</span>
             </div>
 
-            <div style={{ width: '40px', height: '2px', background: step > 1 ? '#10B981' : 'var(--border-light)' }}></div>
+            <div className="step-tracker-divider" style={{ width: '40px', height: '2px', background: step > 1 ? '#10B981' : 'var(--border-light)' }}></div>
 
             <div className={`step-tracker-item ${step === 2 ? 'active' : ''}`}>
               <span className="step-badge">2</span>

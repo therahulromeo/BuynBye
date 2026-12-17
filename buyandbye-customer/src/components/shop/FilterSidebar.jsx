@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useStore } from '../../context/StoreContext';
 import {
   RotateCcw,
@@ -14,6 +15,7 @@ import {
   Footprints,
   ChevronDown,
   ChevronRight,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { HIERARCHICAL_FILTERS } from '../../data/catalogData';
 
@@ -57,6 +59,44 @@ export default function FilterSidebar({ isMobile = false, onClose }) {
     sleeveFilter,
     setSleeveFilter,
   } = useStore();
+
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [mobileDropdownOpen, setMobileDropdownOpen] = useState(false);
+  const dropdownRef = useRef(null);
+
+  // Close mobile dropdown when clicking outside
+  useEffect(() => {
+    if (!mobileDropdownOpen) return;
+    const handleClickOutside = (e) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+        setMobileDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [mobileDropdownOpen]);
+
+  // Close mobile dropdown on route change
+  useEffect(() => {
+    setMobileDropdownOpen(false);
+  }, [location.pathname]);
+
+  const isCatalogView =
+    location.pathname === '/' || location.pathname.startsWith('/category/');
+
+  const navigateIfOutsideCatalog = (catId) => {
+    if (isCatalogView) return;
+    if (!catId || catId === 'all') {
+      navigate('/');
+      setTimeout(() => {
+        const el = document.getElementById('catalog-section');
+        if (el) el.scrollIntoView({ behavior: 'smooth' });
+      }, 60);
+    } else {
+      navigate(`/category/${encodeURIComponent(catId)}`);
+    }
+  };
 
   const [openCategoryId, setOpenCategoryId] = useState(() => {
     if (selectedCategory && selectedCategory !== 'all') {
@@ -110,6 +150,10 @@ export default function FilterSidebar({ isMobile = false, onClose }) {
     setSelectedCategory('all');
     setOpenCategoryId(null);
     setSleeveFilter('all');
+    setMobileDropdownOpen(false);
+    if (!isCatalogView) {
+      navigateIfOutsideCatalog('all');
+    }
   };
 
   const isFilterActive = (filterId, altMatches = []) => {
@@ -135,6 +179,28 @@ export default function FilterSidebar({ isMobile = false, onClose }) {
     } else {
       setOpenCategoryId(parent.id);
       setSelectedCategory(parent.id);
+      if (!isCatalogView) {
+        navigateIfOutsideCatalog(parent.id);
+      }
+    }
+  };
+
+  const handleSelectCategory = (catId, { closeMobile = false } = {}) => {
+    setSelectedCategory(catId);
+    if (closeMobile) {
+      setMobileDropdownOpen(false);
+    }
+    navigateIfOutsideCatalog(catId);
+  };
+
+  const handleSelectSleeve = (val, { closeMobile = false } = {}) => {
+    setSleeveFilter(val);
+    if (closeMobile) {
+      setMobileDropdownOpen(false);
+    }
+    if (!isCatalogView) {
+      const targetCat = selectedCategory && selectedCategory !== 'all' ? selectedCategory : 'shirt';
+      navigateIfOutsideCatalog(targetCat);
     }
   };
 
@@ -184,133 +250,315 @@ export default function FilterSidebar({ isMobile = false, onClose }) {
     return null;
   })();
 
-  // Render Horizontal Section for Desktop / Tablet
+  // Active label for mobile dropdown button
+  const activeFilterSummary = (() => {
+    if (!selectedCategory || selectedCategory === 'all') {
+      return sleeveFilter && sleeveFilter !== 'all' ? sleeveFilter : 'All Menswear';
+    }
+    const clean = String(selectedCategory).replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+    if (sleeveFilter && sleeveFilter !== 'all') {
+      return `${clean} • ${sleeveFilter}`;
+    }
+    return clean;
+  })();
+
+  // Render Horizontal Section (Desktop/Tablet) + Collapsible Dropdown (Mobile)
   if (!isMobile) {
     const hasActiveFilters = selectedCategory !== 'all' || sleeveFilter !== 'all' || openCategoryId !== null;
 
     return (
-      <section className="categories-horizontal-section" aria-label="Product Categories & Filters">
-        <div className="categories-horizontal-primary-row">
-          <div className="categories-horizontal-tabs">
-            {/* All Menswear Tab */}
-            <button
-              type="button"
-              className={`category-horizontal-btn ${selectedCategory === 'all' && !openCategoryId ? 'active' : ''}`}
-              onClick={() => {
-                setSelectedCategory('all');
-                setOpenCategoryId(null);
-                setSleeveFilter('all');
-              }}
-            >
-              <Sparkles size={16} />
-              <span>All Menswear</span>
-            </button>
-
-            {/* Hierarchical Categories */}
-            {HIERARCHICAL_FILTERS.filter((group) => group.id !== 'all').map((parent) => {
-              const ParentIcon = getCategoryIcon(parent.id);
-              const isParentSelected =
-                activeParent?.id === parent.id ||
-                selectedCategory === parent.id ||
-                isFilterActive(parent.id, [parent.slug, `${parent.slug}s`]);
-              const isOpen = openCategoryId === parent.id;
-
-              return (
-                <button
-                  key={parent.id}
-                  type="button"
-                  className={`category-horizontal-btn ${isParentSelected ? 'active' : ''}`}
-                  onClick={() => handleParentTabClick(parent)}
-                >
-                  <ParentIcon size={16} />
-                  <span>{parent.label}</span>
-                  {parent.subCategories && (
-                    <ChevronDown
-                      size={14}
-                      className={`tab-chevron ${isOpen ? 'rotated' : ''}`}
-                    />
-                  )}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Reset Action */}
-          {hasActiveFilters && (
-            <button
-              type="button"
-              onClick={handleReset}
-              className="categories-reset-btn"
-              title="Reset All Filters"
-            >
-              <RotateCcw size={13} />
-              <span>Reset</span>
-            </button>
-          )}
-        </div>
-
-        {/* Sub-Categories & Sleeve Filters Row */}
-        {activeParent && (
-          <div className="categories-horizontal-sub-row">
-            <div className="categories-sub-chips-wrap">
-              <span className="sub-category-label">{activeParent.label}:</span>
-
-              {/* All for this parent */}
+      <>
+        {/* Desktop & Tablet Horizontal Categories Bar */}
+        <section className="categories-horizontal-section" aria-label="Product Categories & Filters">
+          <div className="categories-horizontal-primary-row">
+            <div className="categories-horizontal-tabs">
+              {/* All Menswear Tab */}
               <button
                 type="button"
-                className={`category-sub-chip ${selectedCategory === activeParent.id ? 'active' : ''}`}
-                onClick={() => setSelectedCategory(activeParent.id)}
+                className={`category-horizontal-btn ${selectedCategory === 'all' && !openCategoryId ? 'active' : ''}`}
+                onClick={() => {
+                  setSelectedCategory('all');
+                  setOpenCategoryId(null);
+                  setSleeveFilter('all');
+                  navigateIfOutsideCatalog('all');
+                }}
               >
-                <span>All {activeParent.label}</span>
+                <Sparkles size={16} />
+                <span>All Menswear</span>
               </button>
 
-              {/* Subcategories */}
-              {activeParent.subCategories?.map((sub) => {
-                const SubIcon = getSubCategoryIcon(sub.id);
-                const isSubActive = isFilterActive(sub.id, [
-                  sub.filterKey,
-                  sub.name.toLowerCase(),
-                  sub.name.toLowerCase().replace(/\s+/g, '-'),
-                  `${sub.name.toLowerCase().replace(/\s+/g, '-')}s`,
-                ]);
+              {/* Hierarchical Categories */}
+              {HIERARCHICAL_FILTERS.filter((group) => group.id !== 'all').map((parent) => {
+                const ParentIcon = getCategoryIcon(parent.id);
+                const isParentSelected =
+                  activeParent?.id === parent.id ||
+                  selectedCategory === parent.id ||
+                  isFilterActive(parent.id, [parent.slug, `${parent.slug}s`]);
+                const isOpen = openCategoryId === parent.id;
 
                 return (
                   <button
-                    key={sub.id}
+                    key={parent.id}
                     type="button"
-                    className={`category-sub-chip ${isSubActive ? 'active' : ''}`}
-                    onClick={() => setSelectedCategory(sub.id)}
+                    className={`category-horizontal-btn ${isParentSelected ? 'active' : ''}`}
+                    onClick={() => handleParentTabClick(parent)}
                   >
-                    <SubIcon size={13} />
-                    <span>{sub.name}</span>
+                    <ParentIcon size={16} />
+                    <span>{parent.label}</span>
+                    {parent.subCategories && (
+                      <ChevronDown
+                        size={14}
+                        className={`tab-chevron ${isOpen ? 'rotated' : ''}`}
+                      />
+                    )}
                   </button>
                 );
               })}
             </div>
 
-            {/* Sleeve Style Pills - Appears when Shirt is active */}
-            {isShirtSelected && (
-              <div className="sleeve-filters-inline">
-                <span className="sub-category-label">Sleeve:</span>
-                {[
-                  { id: 'all', label: 'All' },
-                  { id: 'Full Sleeve', label: 'Full Sleeve' },
-                  { id: 'Half Sleeve', label: 'Half Sleeve' },
-                ].map((s) => (
-                  <button
-                    key={s.id}
-                    type="button"
-                    className={`category-sub-chip ${sleeveFilter === s.id ? 'active' : ''}`}
-                    onClick={() => setSleeveFilter(s.id)}
-                  >
-                    <span>{s.label}</span>
-                  </button>
-                ))}
-              </div>
+            {/* Reset Action */}
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={handleReset}
+                className="categories-reset-btn"
+                title="Reset All Filters"
+              >
+                <RotateCcw size={13} />
+                <span>Reset</span>
+              </button>
             )}
           </div>
-        )}
-      </section>
+
+          {/* Sub-Categories & Sleeve Filters Row */}
+          {activeParent && (
+            <div className="categories-horizontal-sub-row">
+              <div className="categories-sub-chips-wrap">
+                <span className="sub-category-label">{activeParent.label}:</span>
+
+                {/* All for this parent */}
+                <button
+                  type="button"
+                  className={`category-sub-chip ${selectedCategory === activeParent.id ? 'active' : ''}`}
+                  onClick={() => handleSelectCategory(activeParent.id)}
+                >
+                  <span>All {activeParent.label}</span>
+                </button>
+
+                {/* Subcategories */}
+                {activeParent.subCategories?.map((sub) => {
+                  const SubIcon = getSubCategoryIcon(sub.id);
+                  const isSubActive = isFilterActive(sub.id, [
+                    sub.filterKey,
+                    sub.name.toLowerCase(),
+                    sub.name.toLowerCase().replace(/\s+/g, '-'),
+                    `${sub.name.toLowerCase().replace(/\s+/g, '-')}s`,
+                  ]);
+
+                  return (
+                    <button
+                      key={sub.id}
+                      type="button"
+                      className={`category-sub-chip ${isSubActive ? 'active' : ''}`}
+                      onClick={() => handleSelectCategory(sub.id)}
+                    >
+                      <SubIcon size={13} />
+                      <span>{sub.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Sleeve Style Pills - Appears when Shirt is active */}
+              {isShirtSelected && (
+                <div className="sleeve-filters-inline">
+                  <span className="sub-category-label">Sleeve:</span>
+                  {[
+                    { id: 'all', label: 'All' },
+                    { id: 'Full Sleeve', label: 'Full Sleeve' },
+                    { id: 'Half Sleeve', label: 'Half Sleeve' },
+                  ].map((s) => (
+                    <button
+                      key={s.id}
+                      type="button"
+                      className={`category-sub-chip ${sleeveFilter === s.id ? 'active' : ''}`}
+                      onClick={() => handleSelectSleeve(s.id)}
+                    >
+                      <span>{s.label}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+
+        {/* Mobile Collapsible Dropdown Filter Section */}
+        <div className="mobile-filter-dropdown-section" ref={dropdownRef}>
+          <button
+            type="button"
+            className={`mobile-filter-dropdown-trigger ${mobileDropdownOpen ? 'open' : ''}`}
+            onClick={() => setMobileDropdownOpen((prev) => !prev)}
+            aria-expanded={mobileDropdownOpen}
+            aria-label="Toggle product filters"
+          >
+            <div className="mobile-filter-trigger-left">
+              <SlidersHorizontal size={15} color="var(--primary-600)" />
+              <span className="mobile-filter-trigger-title">Filters</span>
+              <span className="mobile-filter-active-chip">{activeFilterSummary}</span>
+            </div>
+            <div className="mobile-filter-trigger-right">
+              {hasActiveFilters && (
+                <span className="mobile-filter-active-dot" aria-hidden="true" />
+              )}
+              <ChevronDown
+                size={17}
+                className={`mobile-filter-chevron ${mobileDropdownOpen ? 'rotated' : ''}`}
+              />
+            </div>
+          </button>
+
+          {mobileDropdownOpen && (
+            <div className="mobile-filter-dropdown-menu">
+              <div className="mobile-filter-dropdown-top">
+                <span style={{ fontWeight: 800, fontSize: '0.82rem', color: 'var(--dark-700)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                  Select Category
+                </span>
+                {hasActiveFilters && (
+                  <button
+                    type="button"
+                    onClick={handleReset}
+                    className="mobile-filter-dropdown-reset"
+                  >
+                    <RotateCcw size={12} /> Reset
+                  </button>
+                )}
+              </div>
+
+              {/* All Menswear */}
+              <button
+                type="button"
+                className={`mobile-dropdown-item ${selectedCategory === 'all' && !openCategoryId ? 'active' : ''}`}
+                onClick={() => {
+                  setOpenCategoryId(null);
+                  setSleeveFilter('all');
+                  handleSelectCategory('all', { closeMobile: true });
+                }}
+              >
+                <span className="mobile-dropdown-item-label">
+                  <Sparkles size={15} color="var(--primary-500)" />
+                  <span>All Menswear</span>
+                </span>
+                {selectedCategory === 'all' && <span className="mobile-dropdown-check">Active</span>}
+              </button>
+
+              {/* Hierarchical Parent & Sub-categories */}
+              {HIERARCHICAL_FILTERS.filter((group) => group.id !== 'all').map((parent) => {
+                const ParentIcon = getCategoryIcon(parent.id);
+                const isParentActive =
+                  activeParent?.id === parent.id ||
+                  isFilterActive(parent.id, [parent.slug, `${parent.slug}s`]);
+                const isOpen = openCategoryId === parent.id;
+
+                return (
+                  <div key={parent.id} className="mobile-dropdown-group">
+                    <button
+                      type="button"
+                      className={`mobile-dropdown-item ${isParentActive ? 'active' : ''}`}
+                      onClick={() => {
+                        if (isOpen) {
+                          setOpenCategoryId(null);
+                        } else {
+                          setOpenCategoryId(parent.id);
+                          setSelectedCategory(parent.id);
+                        }
+                      }}
+                    >
+                      <span className="mobile-dropdown-item-label">
+                        <ParentIcon size={15} color="var(--primary-500)" />
+                        <span>{parent.label}</span>
+                      </span>
+                      <ChevronDown
+                        size={15}
+                        className={`mobile-filter-chevron ${isOpen ? 'rotated' : ''}`}
+                      />
+                    </button>
+
+                    {isOpen && parent.subCategories && (
+                      <div className="mobile-dropdown-sublist">
+                        <button
+                          type="button"
+                          className={`mobile-dropdown-subchip ${selectedCategory === parent.id ? 'active' : ''}`}
+                          onClick={() => handleSelectCategory(parent.id, { closeMobile: true })}
+                        >
+                          All {parent.label}
+                        </button>
+                        {parent.subCategories.map((sub) => {
+                          const isSubActive = isFilterActive(sub.id, [
+                            sub.filterKey,
+                            sub.name.toLowerCase(),
+                            sub.name.toLowerCase().replace(/\s+/g, '-'),
+                            `${sub.name.toLowerCase().replace(/\s+/g, '-')}s`,
+                          ]);
+                          return (
+                            <button
+                              key={sub.id}
+                              type="button"
+                              className={`mobile-dropdown-subchip ${isSubActive ? 'active' : ''}`}
+                              onClick={() => handleSelectCategory(sub.id, { closeMobile: true })}
+                            >
+                              {sub.name}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+
+              {/* Sleeve Style Section when Shirt is active */}
+              {isShirtSelected && (
+                <div className="mobile-dropdown-sleeve-box">
+                  <div style={{ fontSize: '0.72rem', fontWeight: 800, color: 'var(--dark-500)', textTransform: 'uppercase', marginBottom: '6px' }}>
+                    Sleeve Style
+                  </div>
+                  <div className="mobile-dropdown-sublist">
+                    {[
+                      { id: 'all', label: 'All Sleeves' },
+                      { id: 'Full Sleeve', label: 'Full Sleeve' },
+                      { id: 'Half Sleeve', label: 'Half Sleeve' },
+                    ].map((s) => (
+                      <button
+                        key={s.id}
+                        type="button"
+                        className={`mobile-dropdown-subchip ${sleeveFilter === s.id ? 'active' : ''}`}
+                        onClick={() => handleSelectSleeve(s.id, { closeMobile: true })}
+                      >
+                        {s.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {!isCatalogView && (
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  style={{ width: '100%', marginTop: '0.5rem' }}
+                  onClick={() => {
+                    setMobileDropdownOpen(false);
+                    navigateIfOutsideCatalog(selectedCategory || 'all');
+                  }}
+                >
+                  View Matching Products
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      </>
     );
   }
 

@@ -2,6 +2,11 @@ import nodemailer from 'nodemailer';
 
 let transporter = null;
 
+const SMTP_CONNECTION_TIMEOUT_MS = 6000;
+const SMTP_GREETING_TIMEOUT_MS = 6000;
+const SMTP_SOCKET_TIMEOUT_MS = 8000;
+const MAIL_SEND_TIMEOUT_MS = 8000;
+
 export function getTransporter() {
   if (transporter) return transporter;
 
@@ -12,10 +17,17 @@ export function getTransporter() {
   const pass = rawPass.replace(/\s+/g, '');
 
   if (user && pass) {
+    const timeoutOptions = {
+      connectionTimeout: SMTP_CONNECTION_TIMEOUT_MS,
+      greetingTimeout: SMTP_GREETING_TIMEOUT_MS,
+      socketTimeout: SMTP_SOCKET_TIMEOUT_MS,
+    };
+
     if (host.includes('gmail') || user.endsWith('@gmail.com')) {
       transporter = nodemailer.createTransport({
         service: 'gmail',
         auth: { user, pass },
+        ...timeoutOptions,
       });
     } else {
       transporter = nodemailer.createTransport({
@@ -23,6 +35,7 @@ export function getTransporter() {
         port,
         secure: port === 465,
         auth: { user, pass },
+        ...timeoutOptions,
       });
     }
   }
@@ -30,21 +43,81 @@ export function getTransporter() {
   return transporter;
 }
 
+async function sendViaResend(mailOptions, context = '') {
+  const apiKey = (process.env.RESEND_API_KEY || '').trim();
+  if (!apiKey) return null;
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), MAIL_SEND_TIMEOUT_MS);
+  try {
+    const from = (process.env.RESEND_FROM || mailOptions.from || 'BUY & BYE <onboarding@resend.dev>').trim();
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from,
+        to: Array.isArray(mailOptions.to) ? mailOptions.to : [mailOptions.to],
+        subject: mailOptions.subject,
+        text: mailOptions.text,
+        html: mailOptions.html,
+      }),
+      signal: controller.signal,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data?.message || `Resend HTTP ${res.status}`);
+    }
+    console.log(`[EmailService] ✅ Email sent via Resend (${context}) to ${mailOptions.to}: ${data.id || 'ok'}`);
+    return { sent: true, delivered: true, provider: 'resend', messageId: data.id };
+  } catch (err) {
+    console.error(`[EmailService] ❌ Resend FAILED (${context}): ${err.message}`);
+    return { sent: false, delivered: false, provider: 'resend-error', error: err.message };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
- * Attempt to send an email. Returns { sent, provider, otp? }.
- * Falls back to console logging with a clear DEV OTP notice when SMTP is unavailable.
+ * Attempt to send an email via Resend HTTPS API (if configured) or SMTP with strict timeouts.
+ * Falls back to console logging with a clear DEV OTP notice when email delivery is unavailable.
  */
 async function trySendMail(mailOptions, context = '') {
+  let deliveryError = null;
+
+  if (process.env.RESEND_API_KEY) {
+    const resendRes = await sendViaResend(mailOptions, context);
+    if (resendRes?.delivered) {
+      return resendRes;
+    }
+    if (resendRes?.error) {
+      deliveryError = resendRes.error;
+    }
+  }
+
   const mailer = getTransporter();
 
   if (mailer) {
+    let timeoutHandle = null;
     try {
-      const info = await mailer.sendMail(mailOptions);
+      const info = await Promise.race([
+        mailer.sendMail(mailOptions),
+        new Promise((_, reject) => {
+          timeoutHandle = setTimeout(() => {
+            reject(new Error(`SMTP connection timed out after ${MAIL_SEND_TIMEOUT_MS}ms (outbound SMTP port may be blocked)`));
+          }, MAIL_SEND_TIMEOUT_MS);
+        }),
+      ]);
+      clearTimeout(timeoutHandle);
       console.log(`[EmailService] ✅ Email sent (${context}) to ${mailOptions.to}: ${info.messageId}`);
-      return { sent: true, provider: 'smtp', messageId: info.messageId };
+      return { sent: true, delivered: true, provider: 'smtp', messageId: info.messageId };
     } catch (err) {
+      clearTimeout(timeoutHandle);
+      deliveryError = err.message;
       console.error(`[EmailService] ❌ SMTP FAILED (${context}): ${err.message}`);
-      console.error(`[EmailService]    Code: ${err.code} | ResponseCode: ${err.responseCode}`);
+      console.error(`[EmailService]    Code: ${err.code || 'TIMEOUT'} | ResponseCode: ${err.responseCode || 'N/A'}`);
       if (err.responseCode === 535 || err.code === 'EAUTH') {
         console.error('[EmailService] 🔑 CAUSE: Gmail App Password is invalid or revoked.');
         console.error('[EmailService]    FIX : Generate a new App Password at https://myaccount.google.com/apppasswords');
@@ -52,7 +125,8 @@ async function trySendMail(mailOptions, context = '') {
       }
       // Fall through to dev-console fallback below
     }
-  } else {
+  } else if (!deliveryError) {
+    deliveryError = 'SMTP credentials not configured';
     console.warn('[EmailService] ⚠️  No SMTP transporter — SMTP_USER/SMTP_PASS not set in .env');
   }
 
@@ -67,7 +141,7 @@ async function trySendMail(mailOptions, context = '') {
     console.log(`  OTP     : \x1b[33m\x1b[1m${otp}\x1b[0m  ← use this in the browser`);
   }
   console.log(`${divider}\n`);
-  return { sent: true, provider: 'dev-console', otp };
+  return { sent: true, delivered: false, provider: 'dev-console', otp, error: deliveryError };
 }
 
 /**
@@ -119,13 +193,13 @@ export async function sendAdminOtpEmail(
   visitorName = '',
   attemptTime = ''
 ) {
-  const mailer = getTransporter();
   const formattedTime = attemptTime
     ? new Date(attemptTime).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'medium' })
     : new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'medium' });
   const requesterLabel = visitorName ? `${visitorName}` : 'Unknown User';
 
   const mailOptions = {
+    _devOtp: otp,
     from: process.env.SMTP_FROM || '"BuyAndBye Security" <security@buyandbye.com>',
     to: toEmail,
     subject: `[BuyAndBye Admin] Login Alert & OTP (${otp}) - ${requesterLabel}`,
@@ -177,21 +251,7 @@ export async function sendAdminOtpEmail(
     `,
   };
 
-  if (mailer) {
-    try {
-      const info = await mailer.sendMail(mailOptions);
-      console.log(`[EmailService] Admin OTP email sent to ${toEmail}: ${info.messageId}`);
-      return { sent: true, provider: 'smtp', messageId: info.messageId };
-    } catch (err) {
-      console.warn(`[EmailService] Failed sending Admin OTP to ${toEmail}:`, err.message);
-    }
-  }
-
-  // Fallback: log to console
-  console.log(`=======================================================`);
-  console.log(`[EmailService / ADMIN DEV MODE] 🛡️ Admin OTP for ${toEmail} (${requesterLabel} @ ${formattedTime}): ${otp}`);
-  console.log(`=======================================================`);
-  return { sent: true, provider: 'dev-console', otp };
+  return trySendMail(mailOptions, `Admin OTP (${requesterLabel}) → ${toEmail}`);
 }
 
 /**
@@ -231,8 +291,6 @@ export async function sendAdminLoginAlertEmail({ toEmail, visitorName, timestamp
  * @param {string} newStatus 
  */
 export async function sendOrderStatusEmail(toEmail, order, newStatus) {
-  const mailer = getTransporter();
-
   const statusColorMap = {
     Processing: '#2563EB',
     Shipped: '#D97706',
@@ -311,22 +369,7 @@ export async function sendOrderStatusEmail(toEmail, order, newStatus) {
     `,
   };
 
-  if (mailer) {
-    try {
-      const info = await mailer.sendMail(mailOptions);
-      console.log(`[EmailService] Order status email (${newStatus}) sent to ${toEmail}: ${info.messageId}`);
-      return { sent: true, provider: 'smtp', messageId: info.messageId };
-    } catch (err) {
-      console.warn(`[EmailService] Failed sending order status email to ${toEmail}:`, err.message);
-    }
-  }
-
-  // Fallback: log to console
-  console.log(`=======================================================`);
-  console.log(`[EmailService / DEV MODE] 📦 Order Update Email for ${toEmail}`);
-  console.log(`Order: ${orderId} | Status: ${newStatus} | Total: ${totalFormatted}`);
-  console.log(`=======================================================`);
-  return { sent: true, provider: 'dev-console', orderId, status: newStatus };
+  return trySendMail(mailOptions, `Order status (${orderId} → ${newStatus}) → ${toEmail}`);
 }
 
 /**
@@ -336,8 +379,6 @@ export async function sendOrderStatusEmail(toEmail, order, newStatus) {
  * @param {string} message 
  */
 export async function sendAdminCustomEmail(toEmail, subject, message) {
-  const mailer = getTransporter();
-
   const mailOptions = {
     from: process.env.SMTP_FROM || '"BuyAndBye Administrator" <admin@buyandbye.com>',
     to: toEmail,
@@ -353,18 +394,5 @@ export async function sendAdminCustomEmail(toEmail, subject, message) {
     `,
   };
 
-  if (mailer) {
-    try {
-      const info = await mailer.sendMail(mailOptions);
-      return { sent: true, provider: 'smtp', messageId: info.messageId };
-    } catch (err) {
-      console.warn(`[EmailService] Failed sending custom admin email to ${toEmail}:`, err.message);
-    }
-  }
-
-  console.log(`=======================================================`);
-  console.log(`[EmailService / DEV MODE] ✉️ Custom Admin Email for ${toEmail}: ${subject}`);
-  console.log(`Message: ${message}`);
-  console.log(`=======================================================`);
-  return { sent: true, provider: 'dev-console', toEmail, subject };
+  return trySendMail(mailOptions, `Custom Admin Email → ${toEmail}`);
 }

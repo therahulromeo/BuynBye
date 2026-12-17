@@ -227,7 +227,7 @@ export default function CheckoutModal({ onOrderSuccess }) {
                     />
                   </div>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                  <div className="checkout-form-grid-2">
                     <div className="form-group">
                       <label className="form-label">Email Address *</label>
                       <input
@@ -283,7 +283,7 @@ export default function CheckoutModal({ onOrderSuccess }) {
                     />
                   </div>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.75rem' }}>
+                  <div className="checkout-form-grid-3">
                     <div className="form-group">
                       <label className="form-label">City *</label>
                       <input
@@ -397,18 +397,18 @@ export default function CheckoutModal({ onOrderSuccess }) {
                     );
                   })}
 
-                  <div style={{ display: 'flex', gap: '1rem', marginTop: '1.75rem' }}>
+                  <div style={{ display: 'flex', gap: '0.75rem', marginTop: '1.75rem', flexWrap: 'wrap' }}>
                     <button
                       className="btn btn-outline"
                       onClick={() => setStep(1)}
-                      style={{ flex: 1 }}
+                      style={{ flex: '1 1 130px' }}
                       disabled={submitting}
                     >
                       Back to Address
                     </button>
                     <button
                       className="btn btn-yellow btn-lg"
-                      style={{ flex: 2 }}
+                      style={{ flex: '2 1 200px' }}
                       onClick={handlePlaceOrder}
                       disabled={submitting}
                     >
@@ -438,14 +438,14 @@ export default function CheckoutModal({ onOrderSuccess }) {
                         marginBottom: '0.5rem',
                       }}
                     >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: 1 }}>
                         <img
                           src={item.image}
                           alt=""
-                          style={{ width: '32px', height: '40px', objectFit: 'cover', borderRadius: '4px' }}
+                          style={{ width: '32px', height: '40px', objectFit: 'cover', borderRadius: '4px', flexShrink: 0 }}
                         />
-                        <div>
-                          <div style={{ fontWeight: 600, color: 'var(--dark-900)', maxWidth: '160px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <div style={{ fontWeight: 600, color: 'var(--dark-900)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                             {item.product_name}
                           </div>
                           <div style={{ fontSize: '0.75rem', color: 'var(--dark-500)' }}>

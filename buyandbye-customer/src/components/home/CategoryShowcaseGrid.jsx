@@ -43,64 +43,41 @@ export default function CategoryShowcaseGrid() {
   const handleCategoryClick = (catName) => {
     setSelectedCategory(catName);
     navigate(`/category/${encodeURIComponent(String(catName).toLowerCase())}`);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo(0, 0);
   };
 
   return (
-    <section
-      style={{
-        padding: '2.5rem 1.5rem',
-        background: '#FFFFFF',
-      }}
-    >
+    <section className="category-showcase-section">
       <div className="container-wide">
         <h2
           style={{
             textAlign: 'center',
-            fontSize: '1.25rem',
+            fontSize: 'clamp(1.05rem, 2.5vw, 1.25rem)',
             fontWeight: 800,
             letterSpacing: '2px',
             textTransform: 'uppercase',
             color: 'var(--dark-900)',
-            marginBottom: '1.75rem',
+            marginBottom: '1.5rem',
           }}
         >
           Shop By Category
         </h2>
 
-        <div
-          className="category-showcase-row"
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
-            gap: '18px',
-          }}
-        >
+        <div className="category-showcase-row">
           {displayCategories.map((cat) => {
             const bgImage = getCategoryImage(cat);
             return (
               <button
                 key={cat.category_id || cat.category_name}
                 type="button"
+                className="category-showcase-card"
                 onClick={() => handleCategoryClick(cat.category_name)}
-                style={{
-                  position: 'relative',
-                  width: '100%',
-                  aspectRatio: '363 / 484',
-                  border: 'none',
-                  padding: 0,
-                  overflow: 'hidden',
-                  cursor: 'pointer',
-                  backgroundColor: '#F1F5F9',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
               >
                 {bgImage && (
                   <img
                     src={bgImage}
                     alt={cat.category_name}
+                    className="category-showcase-img"
                     style={{
                       position: 'absolute',
                       inset: 0,
@@ -108,12 +85,6 @@ export default function CategoryShowcaseGrid() {
                       height: '100%',
                       objectFit: 'cover',
                       transition: 'transform 0.35s ease',
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.transform = 'scale(1.05)';
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.transform = 'scale(1)';
                     }}
                   />
                 )}
@@ -125,21 +96,7 @@ export default function CategoryShowcaseGrid() {
                     pointerEvents: 'none',
                   }}
                 />
-                <span
-                  style={{
-                    position: 'relative',
-                    zIndex: 2,
-                    color: '#FFFFFF',
-                    fontSize: '1.25rem',
-                    fontWeight: 800,
-                    letterSpacing: '3px',
-                    textTransform: 'uppercase',
-                    textShadow: '0 2px 12px rgba(0, 0, 0, 0.7)',
-                    pointerEvents: 'none',
-                    padding: '0 0.75rem',
-                    textAlign: 'center',
-                  }}
-                >
+                <span className="category-showcase-label">
                   {cat.category_name}
                 </span>
               </button>
@@ -147,14 +104,6 @@ export default function CategoryShowcaseGrid() {
           })}
         </div>
       </div>
-
-      <style>{`
-        @media (max-width: 900px) {
-          .category-showcase-row {
-            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-          }
-        }
-      `}</style>
     </section>
   );
 }

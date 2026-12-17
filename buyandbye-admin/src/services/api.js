@@ -14,7 +14,7 @@ export function getApiBaseUrl() {
 
 const api = axios.create({
   baseURL: getApiBaseUrl(),
-  timeout: 15000,
+  timeout: 45000,
   headers: {
     'Content-Type': 'application/json',
     Accept: 'application/json',
@@ -49,8 +49,12 @@ api.interceptors.response.use(
       }
       const message = error.response.data?.message || error.response.data?.error || 'A server error occurred';
       return Promise.reject(new Error(message));
+    } else if (error.code === 'ECONNABORTED' || String(error.message || '').toLowerCase().includes('timeout')) {
+      return Promise.reject(
+        new Error('Request timed out waiting for the BuyAndBye server (it may be waking up or email delivery is delayed). Please try again.')
+      );
     } else if (error.request) {
-      // Network error / backend not running
+      // Network error / backend not reachable
       return Promise.reject(new Error('Unable to connect to BuyAndBye server. Running in mock/offline mode.'));
     }
     return Promise.reject(error);

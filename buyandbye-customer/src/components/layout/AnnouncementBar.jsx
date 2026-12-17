@@ -3,28 +3,10 @@ import { Sparkles, ShieldCheck } from 'lucide-react';
 
 export default function AnnouncementBar() {
   return (
-    <div
-      style={{
-        background: 'var(--dark-950)',
-        color: '#FFFFFF',
-        fontSize: '0.8rem',
-        fontWeight: 600,
-        padding: '0.45rem 1rem',
-        borderBottom: '2px solid var(--yellow-500)',
-      }}
-    >
-      <div
-        className="container-wide"
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '0.5rem',
-        }}
-      >
+    <div className="announcement-bar">
+      <div className="container-wide announcement-inner">
         {/* Left Side: Exclusive Promo Announcement */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+        <div className="announcement-left">
           <span
             style={{
               background: 'var(--yellow-500)',
@@ -34,11 +16,12 @@ export default function AnnouncementBar() {
               fontSize: '0.7rem',
               fontWeight: 800,
               textTransform: 'uppercase',
+              flexShrink: 0,
             }}
           >
             Exclusive
           </span>
-          <span style={{ color: '#E2E8F0', fontSize: '0.8rem' }}>
+          <span style={{ color: '#E2E8F0', fontSize: 'inherit' }}>
             Use code <strong style={{ color: 'var(--yellow-400)' }}>WELCOME10</strong> for 10% OFF | Free Shipping &gt; ₹499
           </span>
         </div>
