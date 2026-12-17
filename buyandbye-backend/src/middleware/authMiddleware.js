@@ -38,7 +38,7 @@ export async function authenticate(req, res, next) {
         admin_id: decoded.id || 1,
         username: decoded.username || 'admin',
         name: decoded.name || 'Admin',
-        email: SINGLE_ADMIN_EMAIL,
+        email: decoded.email || SINGLE_ADMIN_EMAIL,
         role: decoded.role || 'Super Administrator',
         avatar: decoded.avatar || '',
       };

@@ -1,10 +1,20 @@
-﻿/**
+/**
  * BuyAndBye E-Commerce Seed Data
  * Matches buynbye_db2.sql schema and frontend requirements
  */
 
-// No admin accounts stored — login is name-based OTP only via therahulmuthuraman@gmail.com
-export const INITIAL_ADMINS = [];
+// Default administrator seed for initial local/empty database setups
+export const INITIAL_ADMINS = [
+  {
+    admin_id: 1,
+    username: 'admin',
+    password_tray: 'admin123',
+    name: 'Rahul Muthuraman',
+    email: 'therahulmuthuraman@gmail.com',
+    role: 'Super Administrator',
+    avatar: '',
+  },
+];
 
 export const CATEGORY_TAXONOMY = {
   Shirt: {

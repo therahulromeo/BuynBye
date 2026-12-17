@@ -9,9 +9,6 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Clear any legacy stored admin accounts from previous builds
-    localStorage.removeItem('buyandbye_admin');
-
     const storedToken = localStorage.getItem('buyandbye_token');
     const storedAdmin = authService.getCurrentUser();
 
@@ -22,12 +19,8 @@ export const AuthProvider = ({ children }) => {
     setLoading(false);
   }, []);
 
-  const sendAdminOtp = async (visitorName) => {
-    return await authService.sendAdminOtp(visitorName);
-  };
-
-  const verifyAdminOtp = async (visitorName, otp) => {
-    const result = await authService.verifyAdminOtp(visitorName, otp);
+  const login = async (email, password) => {
+    const result = await authService.login(email, password);
     setAdmin(result.admin);
     setToken(result.token);
     return result;
@@ -52,8 +45,7 @@ export const AuthProvider = ({ children }) => {
         token,
         isAuthenticated: !!token,
         loading,
-        sendAdminOtp,
-        verifyAdminOtp,
+        login,
         logout,
         updateProfile,
       }}

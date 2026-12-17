@@ -1,60 +1,42 @@
 import api from './api';
 import { getStored, setStored } from './storage';
 
-const ADMIN_EMAIL = 'therahulmuthuraman@gmail.com';
+const DEFAULT_ADMIN_EMAIL = 'therahulmuthuraman@gmail.com';
 const LOG_KEY = 'buyandbye_admin_login_logs';
 const SESSION_KEY = 'buyandbye_admin_profile';
 const TOKEN_KEY = 'buyandbye_token';
 
 /**
  * Authentication Service for BuyAndBye Admin
- * OTP-only login — no stored admin accounts, no password matching.
- * Every login: visitor enters name → OTP to therahulmuthuraman@gmail.com → JWT session.
+ * Email ID & Password authentication -> JWT session.
  */
 export const authService = {
   /**
-   * Step 1: Request OTP for the fixed admin email.
-   * @param {string} visitorName  — free-form name entered by whoever is logging in
+   * Authenticate administrator with Email ID and Password.
+   * @param {string} email
+   * @param {string} password
    */
-  async sendAdminOtp(visitorName) {
-    const cleanName = String(visitorName || '').trim();
-    if (!cleanName) throw new Error('Please enter your name before requesting an OTP.');
+  async login(email, password) {
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    const rawPassword = String(password || '');
+
+    if (!cleanEmail) throw new Error('Please enter your Email ID.');
+    if (!rawPassword) throw new Error('Please enter your password.');
 
     try {
-      const res = await api.post('/auth/admin/send-otp', {
-        visitorName: cleanName,
-      });
-      return res;
-    } catch (err) {
-      const msg = err.response?.data?.message || err.message;
-      throw new Error(msg);
-    }
-  },
-
-  /**
-   * Step 2: Verify OTP → receive JWT and admin session object.
-   * @param {string} visitorName
-   * @param {string} otp
-   */
-  async verifyAdminOtp(visitorName, otp) {
-    const cleanName = String(visitorName || '').trim();
-    const cleanOtp = String(otp || '').trim();
-
-    try {
-      const res = await api.post('/auth/admin/verify-otp', {
-        visitorName: cleanName,
-        otp: cleanOtp,
+      const res = await api.post('/auth/login', {
+        email: cleanEmail,
+        password: rawPassword,
       });
 
-      if (res && res.token) {
+      if (res && res.token && res.admin) {
         localStorage.setItem(TOKEN_KEY, res.token);
         localStorage.setItem(SESSION_KEY, JSON.stringify(res.admin));
 
-        // Append to local login log
         const logs = getStored(LOG_KEY, []);
         logs.unshift({
-          name: cleanName,
-          email: ADMIN_EMAIL,
+          name: res.admin.name || cleanEmail,
+          email: res.admin.email || cleanEmail,
           status: 'login_success',
           login_at: res.loginRecord?.login_at || new Date().toISOString(),
         });
@@ -62,7 +44,7 @@ export const authService = {
 
         return { admin: res.admin, token: res.token };
       }
-      throw new Error(res?.message || 'Verification failed');
+      throw new Error(res?.message || 'Authentication failed.');
     } catch (err) {
       const msg = err.response?.data?.message || err.message;
       throw new Error(msg);
@@ -97,8 +79,7 @@ export const authService = {
   },
 
   /**
-   * Update the in-session admin profile (name, avatar).
-   * Email is always fixed to ADMIN_EMAIL.
+   * Update the in-session admin profile (name, username, avatar).
    */
   async updateProfile(updates) {
     try {
@@ -112,7 +93,11 @@ export const authService = {
     }
 
     const current = JSON.parse(localStorage.getItem(SESSION_KEY) || '{}');
-    const updated = { ...current, ...updates, email: ADMIN_EMAIL };
+    const updated = {
+      ...current,
+      ...updates,
+      email: current.email || DEFAULT_ADMIN_EMAIL,
+    };
     localStorage.setItem(SESSION_KEY, JSON.stringify(updated));
     return updated;
   },
@@ -131,9 +116,21 @@ export const authService = {
   },
 
   /**
-   * Change password — disabled in OTP-only mode.
+   * Change administrator password.
    */
-  async changePassword() {
-    throw new Error('Password-based authentication is disabled. This portal uses OTP-only login.');
+  async changePassword(currentPassword, newPassword) {
+    try {
+      const res = await api.post('/auth/change-password', {
+        currentPassword,
+        newPassword,
+      });
+      if (!res?.success) {
+        throw new Error(res?.message || 'Failed to update password.');
+      }
+      return res;
+    } catch (err) {
+      const msg = err.response?.data?.message || err.message;
+      throw new Error(msg);
+    }
   },
 };

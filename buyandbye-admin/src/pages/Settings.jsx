@@ -6,6 +6,8 @@ import {
   Save,
   Upload,
   Trash2,
+  Lock,
+  ShieldCheck,
 } from 'lucide-react';
 
 import PageHeader from '../components/layout/PageHeader';
@@ -27,7 +29,7 @@ const Settings = () => {
   const [profileForm, setProfileForm] = useState({
     name: admin?.name || 'Rahul Muthuraman',
     username: admin?.username || 'admin',
-    email: 'therahulmuthuraman@gmail.com',
+    email: admin?.email || 'therahulmuthuraman@gmail.com',
     avatar: admin?.avatar || '',
     role: admin?.role || 'Super Administrator',
   });
@@ -40,7 +42,7 @@ const Settings = () => {
       setProfileForm({
         name: admin.name || 'Rahul Muthuraman',
         username: admin.username || 'admin',
-        email: 'therahulmuthuraman@gmail.com',
+        email: admin.email || 'therahulmuthuraman@gmail.com',
         avatar: admin.avatar || '',
         role: admin.role || 'Super Administrator',
       });
@@ -123,7 +125,13 @@ const Settings = () => {
     e.target.value = '';
   };
 
-  // Password form removed — OTP-only auth
+  // Password Form State
+  const [passwordForm, setPasswordForm] = useState({
+    currentPassword: '',
+    newPassword: '',
+    confirmPassword: '',
+  });
+  const [passwordSaving, setPasswordSaving] = useState(false);
 
   // Store Settings Form
   const [storeForm, setStoreForm] = useState({
@@ -266,7 +274,32 @@ const Settings = () => {
 
   const handlePasswordSubmit = async (e) => {
     e.preventDefault();
-    toast.error('Password-based authentication is disabled. This portal uses OTP-only login.');
+    if (!passwordForm.currentPassword || !passwordForm.newPassword) {
+      toast.error('Please fill in your current and new passwords.');
+      return;
+    }
+    if (passwordForm.newPassword.length < 6) {
+      toast.error('New password must be at least 6 characters long.');
+      return;
+    }
+    if (passwordForm.newPassword !== passwordForm.confirmPassword) {
+      toast.error('New password and confirmation do not match.');
+      return;
+    }
+
+    setPasswordSaving(true);
+    try {
+      await authService.changePassword(
+        passwordForm.currentPassword,
+        passwordForm.newPassword
+      );
+      setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
+      toast.success('Administrator password updated successfully');
+    } catch (err) {
+      toast.error(err?.message || 'Failed to update password');
+    } finally {
+      setPasswordSaving(false);
+    }
   };
 
   const handleStoreSubmit = (e) => {
@@ -306,6 +339,7 @@ const Settings = () => {
 
   const tabs = [
     { id: 'profile', label: 'Admin Profile', icon: User },
+    { id: 'password', label: 'Change Password', icon: Lock },
     { id: 'store', label: 'Store Information', icon: Store },
     { id: 'notifications', label: 'Notification Preferences', icon: Bell },
   ];
@@ -449,7 +483,7 @@ const Settings = () => {
                     <input
                       type="email"
                       className="form-input"
-                      value="therahulmuthuraman@gmail.com"
+                      value={profileForm.email}
                       disabled
                       style={{ backgroundColor: 'var(--color-bg-subtle)' }}
                     />
@@ -477,7 +511,7 @@ const Settings = () => {
               <div style={{ marginTop: 'var(--spacing-8)', paddingTop: 'var(--spacing-6)', borderTop: '1px solid var(--color-border-default)' }}>
                 <h4 style={{ marginBottom: 'var(--spacing-1)' }}>Recent Login Activity</h4>
                 <p style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)', marginBottom: 'var(--spacing-4)' }}>
-                  Every login attempt records the user&apos;s name and timestamp and notifies therahulmuthuraman@gmail.com
+                  Recent administrator sign-in attempts and timestamps
                 </p>
                 {loginLogs.length === 0 ? (
                   <p style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)' }}>
@@ -497,7 +531,7 @@ const Settings = () => {
                         {loginLogs.slice(0, 10).map((log, idx) => (
                           <tr key={log._id || log.id || idx} style={{ borderBottom: '1px solid var(--color-border-subtle)' }}>
                             <td style={{ padding: '8px 10px', fontWeight: 600 }}>{log.name}</td>
-                            <td style={{ padding: '8px 10px' }}>{log.status || 'otp_requested'}</td>
+                            <td style={{ padding: '8px 10px' }}>{log.status || 'login_success'}</td>
                             <td style={{ padding: '8px 10px', color: 'var(--color-text-muted)' }}>
                               {log.login_at ? new Date(log.login_at).toLocaleString() : '-'}
                             </td>

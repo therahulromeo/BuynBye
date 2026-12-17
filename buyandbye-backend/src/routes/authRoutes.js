@@ -19,9 +19,7 @@ router.put('/profile', authenticate, authController.updateProfile);
 router.post('/change-password', authenticate, authController.changePassword);
 router.get('/login-logs', authenticate, authController.getLoginLogs);
 
-// Admin Email OTP Authentication & Nodemailer Dispatch
-router.post('/admin/send-otp', authController.sendAdminOtp);
-router.post('/admin/verify-otp', authController.verifyAdminOtp);
+// Admin Email & Password Authentication and Nodemailer Dispatch
 router.post('/admin/send-email', authenticate, authController.sendDirectEmail);
 
 export default router;
