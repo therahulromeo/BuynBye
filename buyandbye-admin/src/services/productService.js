@@ -142,6 +142,7 @@ export const productService = {
       shirt_type: data.type || data.shirt_type || 'Full Sleeve',
       sleeves: data.sleeve_type || data.sleeves || 'Full Sleeve',
       descriptions: data.descriptions || '',
+      caption: data.caption || '',
       price: parseFloat(data.price) || 0,
       cost_price: parseFloat(data.cost_price) || 0,
       stock: parseInt(data.stock, 10) || 0,
@@ -200,6 +201,8 @@ export const productService = {
       size_stock: data.size_stock !== undefined ? data.size_stock : (products[index].size_stock || {}),
       color: data.color !== undefined ? data.color : (products[index].color || ''),
       colors: data.colors !== undefined ? data.colors : (products[index].colors || []),
+      descriptions: data.descriptions !== undefined ? data.descriptions : (products[index].descriptions || ''),
+      caption: data.caption !== undefined ? data.caption : (products[index].caption || ''),
       shirt_type: data.type || data.shirt_type || products[index].shirt_type || 'Full Sleeve',
       sleeves: data.sleeve_type || data.sleeves || products[index].sleeves || 'Full Sleeve',
     };

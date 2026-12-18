@@ -42,7 +42,6 @@ const Sidebar = ({
   };
 
   const navItems = [
-    { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
     { label: 'Products', path: '/products', icon: Package },
     { label: 'Categories', path: '/categories', icon: FolderTree },
     {
@@ -63,6 +62,7 @@ const Sidebar = ({
     { label: 'Payments', path: '/payments', icon: CreditCard },
     { label: 'Reports', path: '/reports', icon: BarChart3 },
     { label: 'Settings', path: '/settings', icon: Settings },
+    { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
   ];
 
   return (

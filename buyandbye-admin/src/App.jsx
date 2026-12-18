@@ -31,7 +31,7 @@ function App() {
 
             {/* Authenticated Admin Management Routes */}
             <Route path="/" element={<AdminLayout />}>
-              <Route index element={<Navigate to="/dashboard" replace />} />
+              <Route index element={<Navigate to="/products" replace />} />
               <Route path="dashboard" element={<Dashboard />} />
               <Route path="products" element={<Products />} />
               <Route path="categories" element={<Categories />} />

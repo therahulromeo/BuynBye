@@ -9,6 +9,8 @@ import {
   Check,
   Palette,
   X,
+  Tag,
+  Sparkles,
 } from 'lucide-react';
 
 import PageHeader from '../components/layout/PageHeader';
@@ -134,6 +136,118 @@ const getSizeOptions = (base, type, categoryId) => {
   return [];
 };
 
+const CATEGORY_DESCRIPTION_MAP = {
+  Shirt: 'Tailored for crisp structure, breathable all-day comfort, and effortless office-to-weekend styling.',
+  'T-Shirts': 'Crafted with soft, breathable knit fabric for relaxed everyday comfort and clean layering.',
+  Pants: 'Engineered for a balanced, durable fit that pairs seamlessly with shirts and casual tees.',
+  Accessories: 'Designed with refined finishing touches to elevate everyday and formal menswear outfits.',
+};
+
+const TYPE_STYLE_MAP = {
+  'Formal Shirt': 'sharp business and boardroom appeal',
+  'Casual Shirt': 'relaxed weekend and smart-casual versatility',
+  'Round Neck': 'clean minimalist everyday wear',
+  Polo: 'smart-casual collar refinement',
+  Oversized: 'modern relaxed streetwear drape',
+  Jeans: 'rugged denim durability and comfort',
+  Cotton: 'lightweight breathable chino comfort',
+  Watches: 'timeless wristwear precision and style',
+  Shoes: 'reliable all-day stride support and polish',
+};
+
+function buildAutoProductDescription(form, sizeOptions) {
+  const title = String(form.product_name || '').trim();
+  const base = form.base || getBaseForCategoryId(form.category_id);
+  const type = String(form.type || '').trim();
+  const isShirt = base === 'Shirt';
+  const sleeve = isShirt ? String(form.sleeve_type || '').trim() : '';
+
+  const colorList = (
+    Array.isArray(form.colors) && form.colors.length > 0
+      ? form.colors
+      : form.color
+      ? [form.color]
+      : []
+  ).filter(Boolean);
+
+  const activeSizes = (Array.isArray(sizeOptions) ? sizeOptions : []).filter((sz) => {
+    const qty = parseInt(form.size_stock?.[sz], 10);
+    return !isNaN(qty) && qty > 0;
+  });
+
+  const lowerTitle = title.toLowerCase();
+  const detectedFabric = ['linen', 'oxford', 'cotton', 'denim', 'leather', 'suede', 'silk', 'wool'].find((kw) =>
+    lowerTitle.includes(kw)
+  );
+
+  const lead = title || `Premium ${type || base}`;
+  const stylePhrase = TYPE_STYLE_MAP[type] || `versatile ${base.toLowerCase()} wear`;
+  const closing = CATEGORY_DESCRIPTION_MAP[base] || CATEGORY_DESCRIPTION_MAP.Shirt;
+
+  const specParts = [
+    base && type ? `${type} (${base})` : type || base,
+    sleeve || null,
+    colorList.length > 0 ? `Color: ${colorList.join(', ')}` : null,
+    activeSizes.length > 0 ? `Sizes: ${activeSizes.join(', ')}` : null,
+    detectedFabric
+      ? `Material: ${detectedFabric.charAt(0).toUpperCase() + detectedFabric.slice(1)}`
+      : null,
+    form.caption ? `Featured: ${form.caption}` : null,
+  ].filter(Boolean);
+
+  return `${lead} — designed for ${stylePhrase}. ${closing}${
+    specParts.length > 0 ? `\nHighlights: ${specParts.join(' | ')}.` : ''
+  }`;
+}
+
+export const PRODUCT_CAPTION_OPTIONS = [
+  { value: '', label: '✕ None' },
+  { value: 'Bestseller', label: '★ Bestseller' },
+  { value: 'Hot Sale', label: '🔥 Hot Sale' },
+  { value: 'Price Drop', label: '💰 Price Drop' },
+  { value: 'New Arrival', label: '🆕 New Arrival' },
+  { value: 'Trending', label: '📈 Trending' },
+  { value: 'Limited Edition', label: '💎 Limited Edition' },
+];
+
+function ProductBadgeSelector({ value, onChange }) {
+  return (
+    <div className="form-group">
+      <label className="form-label">Product Caption / Badge</label>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--spacing-2)' }}>
+        {PRODUCT_CAPTION_OPTIONS.map((opt) => {
+          const active = (value || '') === opt.value;
+          return (
+            <button
+              key={opt.value || 'none'}
+              type="button"
+              onClick={() => onChange(opt.value)}
+              style={{
+                padding: '6px 14px',
+                borderRadius: 'var(--radius-full)',
+                border: active
+                  ? '2px solid var(--color-primary)'
+                  : '1px solid var(--color-border-default)',
+                backgroundColor: active ? 'var(--color-primary-light)' : '#ffffff',
+                color: active ? 'var(--color-primary)' : 'var(--color-text-secondary)',
+                fontWeight: 600,
+                fontSize: 'var(--font-size-xs)',
+                cursor: 'pointer',
+                transition: 'all 0.15s ease',
+              }}
+            >
+              {opt.label}
+            </button>
+          );
+        })}
+      </div>
+      <span style={{ fontSize: '0.7rem', color: 'var(--color-text-subtle)', marginTop: '4px', display: 'block' }}>
+        This badge will be visible to customers on the storefront product card.
+      </span>
+    </div>
+  );
+}
+
 const Products = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const toast = useToast();
@@ -157,6 +271,9 @@ const Products = () => {
   const [formModalOpen, setFormModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
   const [viewProductModal, setViewProductModal] = useState(null);
+  const [badgeModalTarget, setBadgeModalTarget] = useState(null);
+  const [quickCaption, setQuickCaption] = useState('');
+  const [badgeSaving, setBadgeSaving] = useState(false);
   const [deleteProductTarget, setDeleteProductTarget] = useState(null);
   const [formSubmitting, setFormSubmitting] = useState(false);
   const [deleteLoading, setDeleteLoading] = useState(false);
@@ -186,6 +303,7 @@ const Products = () => {
     stock: '',
     min_stock: '5',
     descriptions: '',
+    caption: '',
     status: 'active',
     image: '',
   };
@@ -311,6 +429,7 @@ const Products = () => {
       color: 'White',
       colors: ['White'],
       stock: '',
+      caption: '',
       image: '',
     });
     setSelectedSizeKey(defaultSize);
@@ -409,6 +528,7 @@ const Products = () => {
       stock: product.stock,
       min_stock: product.min_stock || '5',
       descriptions: product.descriptions || '',
+      caption: product.caption || '',
       status: product.status || 'active',
       image: product.image || '',
     });
@@ -660,6 +780,7 @@ const Products = () => {
         shirt_type: formData.type || formData.shirt_type || 'Formal Shirt',
         sleeves: isShirt ? (formData.sleeve_type || 'Full Sleeve') : (formData.type || 'Standard'),
         sleeve_type: isShirt ? (formData.sleeve_type || 'Full Sleeve') : '',
+        caption: formData.caption || '',
       };
       if (editingProduct) {
         await productService.update(editingProduct.product_id, payload);
@@ -675,6 +796,44 @@ const Products = () => {
     } finally {
       setFormSubmitting(false);
     }
+  };
+
+  // Quick Product Caption / Badge Modal
+  const handleOpenBadgeModal = (product) => {
+    setBadgeModalTarget(product);
+    setQuickCaption(product.caption || '');
+  };
+
+  const handleSaveQuickBadge = async (e) => {
+    if (e) e.preventDefault();
+    if (!badgeModalTarget) return;
+    setBadgeSaving(true);
+    try {
+      await productService.update(badgeModalTarget.product_id, {
+        caption: quickCaption,
+      });
+      toast.success(
+        quickCaption
+          ? `Badge "${quickCaption}" applied to "${badgeModalTarget.product_name}"`
+          : `Badge removed from "${badgeModalTarget.product_name}"`
+      );
+      setBadgeModalTarget(null);
+      loadData();
+    } catch (err) {
+      toast.error(err.message || 'Failed to update product badge');
+    } finally {
+      setBadgeSaving(false);
+    }
+  };
+
+  const handleAutoFillDescription = () => {
+    if (!formData.product_name?.trim()) {
+      toast.info('Please enter a Product Title first to auto-fill the description.');
+      return;
+    }
+    const generated = buildAutoProductDescription(formData, currentSizeOptions);
+    setFormData((prev) => ({ ...prev, descriptions: generated }));
+    toast.success('Description auto-filled from product title and details');
   };
 
   // Delete product confirmation
@@ -835,7 +994,15 @@ const Products = () => {
                         <Badge variant={stockInfo.variant}>{stockInfo.label}</Badge>
                       </div>
                       {p.caption && (
-                        <div className="admin-product-badges-top-right">
+                        <div
+                          className="admin-product-badges-top-right"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleOpenBadgeModal(p);
+                          }}
+                          title="Click to edit product badge"
+                          style={{ cursor: 'pointer' }}
+                        >
                           <Badge variant="info">{p.caption}</Badge>
                         </div>
                       )}
@@ -888,6 +1055,17 @@ const Products = () => {
                         title="Edit product"
                       >
                         Edit
+                      </Button>
+                      <Button
+                        variant={p.caption ? 'primary' : 'ghost'}
+                        size="sm"
+                        className="btn-icon"
+                        onClick={() => handleOpenBadgeModal(p)}
+                        title={p.caption ? `Product Badge: ${p.caption}` : 'Set Product Badge / Caption'}
+                        aria-label={`Product badge for ${p.product_name}`}
+                        style={!p.caption ? { border: '1px solid var(--color-border-default)' } : undefined}
+                      >
+                        <Tag size={14} />
                       </Button>
                       <Button
                         variant="ghost"
@@ -1397,9 +1575,49 @@ const Products = () => {
             error={formErrors.image}
           />
 
+          <ProductBadgeSelector
+            value={formData.caption}
+            onChange={(caption) => setFormData({ ...formData, caption })}
+          />
+
           <div className="form-group">
-            <label className="form-label">Descriptions & Specifications</label>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '8px',
+                marginBottom: '6px',
+              }}
+            >
+              <label className="form-label" htmlFor="productDescriptionInput" style={{ marginBottom: 0 }}>
+                Descriptions &amp; Specifications
+              </label>
+              <button
+                type="button"
+                onClick={handleAutoFillDescription}
+                title="Auto-fill description from product title and details"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  padding: '4px 10px',
+                  borderRadius: 'var(--radius-full)',
+                  border: '1px solid #bfdbfe',
+                  backgroundColor: '#eff6ff',
+                  color: 'var(--color-primary)',
+                  fontSize: 'var(--font-size-xs)',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  transition: 'all 0.15s ease',
+                }}
+              >
+                <Sparkles size={13} />
+                <span>Auto-Fill</span>
+              </button>
+            </div>
             <textarea
+              id="productDescriptionInput"
               className="form-textarea"
               rows={3}
               value={formData.descriptions}
@@ -1624,6 +1842,71 @@ const Products = () => {
               </p>
             </div>
           </div>
+        </Modal>
+      )}
+
+      {/* Quick Product Caption / Badge Modal */}
+      {badgeModalTarget && (
+        <Modal
+          isOpen={!!badgeModalTarget}
+          onClose={() => !badgeSaving && setBadgeModalTarget(null)}
+          title="Product Caption / Badge"
+          size="md"
+          footer={
+            <>
+              <Button
+                variant="secondary"
+                onClick={() => setBadgeModalTarget(null)}
+                disabled={badgeSaving}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                icon={Tag}
+                onClick={handleSaveQuickBadge}
+                loading={badgeSaving}
+              >
+                Save Badge
+              </Button>
+            </>
+          }
+        >
+          <form onSubmit={handleSaveQuickBadge}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 'var(--spacing-3)',
+                padding: 'var(--spacing-3)',
+                backgroundColor: 'var(--color-bg-subtle)',
+                borderRadius: 'var(--radius-md)',
+                border: '1px solid var(--color-border-light)',
+                marginBottom: 'var(--spacing-4)',
+              }}
+            >
+              <img
+                src={badgeModalTarget.image}
+                alt={badgeModalTarget.product_name}
+                style={{
+                  width: '44px',
+                  height: '44px',
+                  borderRadius: 'var(--radius-sm)',
+                  objectFit: 'cover',
+                }}
+              />
+              <div>
+                <div style={{ fontWeight: 700, fontSize: 'var(--font-size-sm)' }}>
+                  {badgeModalTarget.product_name}
+                </div>
+                <div style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)' }}>
+                  SKU: {badgeModalTarget.sku}
+                </div>
+              </div>
+            </div>
+
+            <ProductBadgeSelector value={quickCaption} onChange={setQuickCaption} />
+          </form>
         </Modal>
       )}
 

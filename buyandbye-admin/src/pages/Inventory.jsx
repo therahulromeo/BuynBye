@@ -3,6 +3,9 @@ import {
   Boxes,
   Sliders,
   History,
+  ChevronDown,
+  ChevronRight,
+  FolderOpen,
 } from 'lucide-react';
 
 import PageHeader from '../components/layout/PageHeader';
@@ -18,6 +21,45 @@ import { productService } from '../services/productService';
 import { useToast } from '../context/ToastContext';
 import { formatCurrency, formatDate, getStockStatus } from '../utils/formatters';
 
+const CATEGORY_ORDER = ['Shirt', 'T-Shirts', 'Pants', 'Accessories'];
+
+function groupProductsByCategory(items) {
+  const groupsMap = new Map();
+  for (const product of items) {
+    const label = String(
+      product.category_name || product.base || product.category || 'Uncategorized'
+    ).trim();
+    if (!groupsMap.has(label)) {
+      groupsMap.set(label, []);
+    }
+    groupsMap.get(label).push(product);
+  }
+
+  return Array.from(groupsMap.entries())
+    .sort(([a], [b]) => {
+      const idxA = CATEGORY_ORDER.findIndex((c) => c.toLowerCase() === a.toLowerCase());
+      const idxB = CATEGORY_ORDER.findIndex((c) => c.toLowerCase() === b.toLowerCase());
+      if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+      if (idxA !== -1) return -1;
+      if (idxB !== -1) return 1;
+      return a.localeCompare(b);
+    })
+    .map(([categoryName, categoryProducts]) => {
+      const groupUnits = categoryProducts.reduce((sum, p) => sum + (Number(p.stock) || 0), 0);
+      const groupLow = categoryProducts.filter(
+        (p) => p.stock > 0 && p.stock <= (p.min_stock || 10)
+      ).length;
+      const groupOut = categoryProducts.filter((p) => Number(p.stock) === 0).length;
+      return {
+        categoryName,
+        products: categoryProducts,
+        totalUnits: groupUnits,
+        lowStockCount: groupLow,
+        outOfStockCount: groupOut,
+      };
+    });
+}
+
 const Inventory = () => {
   const toast = useToast();
 
@@ -28,6 +70,8 @@ const Inventory = () => {
   // Filters
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('');
+  const [collapsedCategories, setCollapsedCategories] = useState({});
   const [activeTab, setActiveTab] = useState('inventory'); // 'inventory' | 'logs'
 
   // Pagination
@@ -39,7 +83,6 @@ const Inventory = () => {
   const [adjustType, setAdjustType] = useState('ADD'); // 'ADD' | 'SUBTRACT' | 'SET'
   const [adjustQty, setAdjustQty] = useState('');
   const [adjustReason, setAdjustReason] = useState('Received Shipment from Vendor');
-  const [adjustCaption, setAdjustCaption] = useState('');
   const [adjustSubmitting, setAdjustSubmitting] = useState(false);
 
   const loadData = async () => {
@@ -78,7 +121,6 @@ const Inventory = () => {
     setAdjustType('ADD');
     setAdjustQty('');
     setAdjustReason('Received Shipment from Vendor');
-    setAdjustCaption(product.caption || '');
   };
 
   const handleAdjustSubmit = async (e) => {
@@ -94,7 +136,6 @@ const Inventory = () => {
         quantity: parseInt(adjustQty, 10),
         type: adjustType,
         reason: adjustReason,
-        caption: adjustCaption,
         user: 'Vicky (Admin)',
       });
 
@@ -111,8 +152,21 @@ const Inventory = () => {
     }
   };
 
+  const allCategoryGroups = groupProductsByCategory(products);
+  const visibleCategoryGroups = categoryFilter
+    ? allCategoryGroups.filter(
+        (g) => g.categoryName.toLowerCase() === categoryFilter.toLowerCase()
+      )
+    : allCategoryGroups;
+
+  const toggleCategoryCollapse = (catName) => {
+    setCollapsedCategories((prev) => ({
+      ...prev,
+      [catName]: !prev[catName],
+    }));
+  };
+
   const startIndex = (currentPage - 1) * pageSize;
-  const paginatedProducts = products.slice(startIndex, startIndex + pageSize);
   const paginatedLogs = stockLogs.slice(startIndex, startIndex + pageSize);
 
   return (
@@ -223,138 +277,196 @@ const Inventory = () => {
                   <option value="out_of_stock">Out of Stock Only</option>
                   <option value="in_stock">Healthy Stock</option>
                 </select>
+                <select
+                  className="form-select"
+                  value={categoryFilter}
+                  onChange={(e) => setCategoryFilter(e.target.value)}
+                  style={{ width: 'auto', minWidth: '160px' }}
+                >
+                  <option value="">All Categories</option>
+                  {allCategoryGroups.map((g) => (
+                    <option key={g.categoryName} value={g.categoryName}>
+                      {g.categoryName} ({g.products.length})
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
           </div>
 
-          {/* Inventory Table */}
-          <div className="admin-card">
-            {loading ? (
+          {/* Grouped Inventory Tables by Category */}
+          {loading ? (
+            <div className="admin-card">
               <LoadingSpinner text="Loading inventory records..." />
-            ) : products.length === 0 ? (
+            </div>
+          ) : visibleCategoryGroups.length === 0 ? (
+            <div className="admin-card">
               <EmptyState
                 icon={Boxes}
                 title="No inventory records matched"
                 description="Try broadening your filter criteria."
               />
-            ) : (
-              <>
-                <div className="table-responsive">
-                  <table className="admin-table">
-                    <thead>
-                      <tr>
-                        <th>Product & SKU</th>
-                        <th>Category</th>
-                        <th>Stock Level</th>
-                        <th>Threshold</th>
-                        <th>Status</th>
-                        <th>Caption</th>
-                        <th>Inventory Valuation</th>
-                        <th style={{ textAlign: 'right' }}>Quick Adjust</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {paginatedProducts.map((p) => {
-                        const stockInfo = getStockStatus(p.stock, p.min_stock);
-                        const itemValuation = (Number(p.stock) || 0) * (Number(p.cost_price) || Number(p.price) || 0);
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-4)' }}>
+              {visibleCategoryGroups.map((group) => {
+                const isCollapsed = !!collapsedCategories[group.categoryName];
+                return (
+                  <div key={group.categoryName} className="admin-card">
+                    <button
+                      type="button"
+                      onClick={() => toggleCategoryCollapse(group.categoryName)}
+                      aria-expanded={!isCollapsed}
+                      style={{
+                        width: '100%',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        flexWrap: 'wrap',
+                        gap: 'var(--spacing-3)',
+                        padding: 'var(--spacing-3) var(--spacing-4)',
+                        backgroundColor: 'var(--color-bg-subtle)',
+                        border: 'none',
+                        borderBottom: isCollapsed ? 'none' : '1px solid var(--color-border-light)',
+                        cursor: 'pointer',
+                        textAlign: 'left',
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-2)' }}>
+                        {isCollapsed ? (
+                          <ChevronRight size={17} color="var(--color-text-muted)" />
+                        ) : (
+                          <ChevronDown size={17} color="var(--color-primary)" />
+                        )}
+                        <FolderOpen size={17} color="var(--color-primary)" />
+                        <span
+                          style={{
+                            fontWeight: 700,
+                            fontSize: 'var(--font-size-md)',
+                            color: 'var(--color-text-primary)',
+                          }}
+                        >
+                          {group.categoryName}
+                        </span>
+                        <Badge variant="neutral">
+                          {group.products.length} {group.products.length === 1 ? 'product' : 'products'}
+                        </Badge>
+                      </div>
 
-                        return (
-                          <tr key={p.product_id}>
-                            <td>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-3)' }}>
-                                <img
-                                  src={p.image}
-                                  alt={p.product_name}
-                                  style={{
-                                    width: '38px',
-                                    height: '38px',
-                                    borderRadius: 'var(--radius-sm)',
-                                    objectFit: 'cover',
-                                    border: '1px solid var(--color-border-light)',
-                                  }}
-                                />
-                                <div>
-                                  <div style={{ fontWeight: 600, color: 'var(--color-text-primary)' }}>
-                                    {p.product_name}
-                                  </div>
-                                  <code style={{ fontSize: '0.6875rem', color: 'var(--color-text-subtle)' }}>
-                                    {p.sku}
-                                  </code>
-                                </div>
-                              </div>
-                            </td>
-                            <td>{p.category_name}</td>
-                            <td>
-                              <span
-                                style={{
-                                  fontWeight: 700,
-                                  fontSize: 'var(--font-size-md)',
-                                  color:
-                                    p.stock === 0
-                                      ? 'var(--color-danger)'
-                                      : p.stock <= (p.min_stock || 10)
-                                      ? 'var(--color-warning)'
-                                      : 'var(--color-text-primary)',
-                                }}
-                              >
-                                {p.stock}
-                              </span>{' '}
-                              <span style={{ fontSize: '0.6875rem', color: 'var(--color-text-muted)' }}>
-                                units
-                              </span>
-                            </td>
-                            <td>
-                              <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)' }}>
-                                min {p.min_stock || 5}
-                              </span>
-                            </td>
-                            <td>
-                              <Badge variant={stockInfo.variant}>{stockInfo.label}</Badge>
-                            </td>
-                            <td>
-                              {p.caption ? (
-                                <Badge variant="info">{p.caption}</Badge>
-                              ) : (
-                                <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-subtle)' }}>—</span>
-                              )}
-                            </td>
-                            <td>
-                              <span style={{ fontWeight: 500, color: 'var(--color-text-primary)' }}>
-                                {formatCurrency(itemValuation)}
-                              </span>
-                            </td>
-                            <td style={{ textAlign: 'right' }}>
-                              <Button
-                                variant="secondary"
-                                size="sm"
-                                icon={Sliders}
-                                onClick={() => handleOpenAdjust(p)}
-                              >
-                                Adjust Stock
-                              </Button>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-2)', flexWrap: 'wrap' }}>
+                        <Badge variant="info">{group.totalUnits.toLocaleString()} units</Badge>
+                        {group.lowStockCount > 0 && (
+                          <Badge variant="warning">{group.lowStockCount} low stock</Badge>
+                        )}
+                        {group.outOfStockCount > 0 && (
+                          <Badge variant="danger">{group.outOfStockCount} out of stock</Badge>
+                        )}
+                      </div>
+                    </button>
 
-                <div style={{ padding: '0 var(--spacing-4)' }}>
-                  <Pagination
-                    currentPage={currentPage}
-                    totalItems={products.length}
-                    pageSize={pageSize}
-                    onPageChange={setCurrentPage}
-                    onPageSizeChange={(size) => {
-                      setPageSize(size);
-                      setCurrentPage(1);
-                    }}
-                  />
-                </div>
-              </>
-            )}
-          </div>
+                    {!isCollapsed && (
+                      <div className="table-responsive">
+                        <table className="admin-table">
+                          <thead>
+                            <tr>
+                              <th>Product &amp; SKU</th>
+                              <th>Category</th>
+                              <th>Stock Level</th>
+                              <th>Threshold</th>
+                              <th>Status</th>
+                              <th>Inventory Valuation</th>
+                              <th style={{ textAlign: 'right' }}>Quick Adjust</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {group.products.map((p) => {
+                              const stockInfo = getStockStatus(p.stock, p.min_stock);
+                              const itemValuation =
+                                (Number(p.stock) || 0) * (Number(p.cost_price) || Number(p.price) || 0);
+
+                              return (
+                                <tr key={p.product_id}>
+                                  <td>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-3)' }}>
+                                      <img
+                                        src={p.image}
+                                        alt={p.product_name}
+                                        style={{
+                                          width: '38px',
+                                          height: '38px',
+                                          borderRadius: 'var(--radius-sm)',
+                                          objectFit: 'cover',
+                                          border: '1px solid var(--color-border-light)',
+                                        }}
+                                      />
+                                      <div>
+                                        <div style={{ fontWeight: 600, color: 'var(--color-text-primary)' }}>
+                                          {p.product_name}
+                                        </div>
+                                        <code style={{ fontSize: '0.6875rem', color: 'var(--color-text-subtle)' }}>
+                                          {p.sku}
+                                        </code>
+                                      </div>
+                                    </div>
+                                  </td>
+                                  <td>
+                                    {p.category_name}
+                                    {p.type ? ` • ${p.type}` : ''}
+                                  </td>
+                                  <td>
+                                    <span
+                                      style={{
+                                        fontWeight: 700,
+                                        fontSize: 'var(--font-size-md)',
+                                        color:
+                                          p.stock === 0
+                                            ? 'var(--color-danger)'
+                                            : p.stock <= (p.min_stock || 10)
+                                            ? 'var(--color-warning)'
+                                            : 'var(--color-text-primary)',
+                                      }}
+                                    >
+                                      {p.stock}
+                                    </span>{' '}
+                                    <span style={{ fontSize: '0.6875rem', color: 'var(--color-text-muted)' }}>
+                                      units
+                                    </span>
+                                  </td>
+                                  <td>
+                                    <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)' }}>
+                                      min {p.min_stock || 5}
+                                    </span>
+                                  </td>
+                                  <td>
+                                    <Badge variant={stockInfo.variant}>{stockInfo.label}</Badge>
+                                  </td>
+                                  <td>
+                                    <span style={{ fontWeight: 500, color: 'var(--color-text-primary)' }}>
+                                      {formatCurrency(itemValuation)}
+                                    </span>
+                                  </td>
+                                  <td style={{ textAlign: 'right' }}>
+                                    <Button
+                                      variant="secondary"
+                                      size="sm"
+                                      icon={Sliders}
+                                      onClick={() => handleOpenAdjust(p)}
+                                    >
+                                      Adjust Stock
+                                    </Button>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </>
       ) : (
         /* Stock Audit Logs Tab */
@@ -581,41 +693,6 @@ const Inventory = () => {
                 <option value="Customer Return Restocked">Customer Return Restocked</option>
                 <option value="Internal Quality Inspection Sample">Internal Quality Inspection Sample</option>
               </select>
-            </div>
-
-            <div className="form-group">
-              <label className="form-label">Product Caption / Badge</label>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--spacing-2)' }}>
-                {['', 'Bestseller', 'Hot Sale', 'Price Drop', 'New Arrival', 'Trending', 'Limited Edition'].map((cap) => (
-                  <button
-                    key={cap}
-                    type="button"
-                    onClick={() => setAdjustCaption(cap)}
-                    style={{
-                      padding: '6px 14px',
-                      borderRadius: 'var(--radius-full)',
-                      border: adjustCaption === cap
-                        ? '2px solid var(--color-primary)'
-                        : '1px solid var(--color-border-default)',
-                      backgroundColor: adjustCaption === cap
-                        ? 'var(--color-primary-light)'
-                        : '#ffffff',
-                      color: adjustCaption === cap
-                        ? 'var(--color-primary)'
-                        : 'var(--color-text-secondary)',
-                      fontWeight: 600,
-                      fontSize: 'var(--font-size-xs)',
-                      cursor: 'pointer',
-                      transition: 'all 0.15s ease',
-                    }}
-                  >
-                    {cap === '' ? '✕ None' : cap === 'Bestseller' ? '★ Bestseller' : cap === 'Hot Sale' ? '🔥 Hot Sale' : cap === 'Price Drop' ? '💰 Price Drop' : cap === 'New Arrival' ? '🆕 New Arrival' : cap === 'Trending' ? '📈 Trending' : '💎 Limited Edition'}
-                  </button>
-                ))}
-              </div>
-              <span style={{ fontSize: '0.7rem', color: 'var(--color-text-subtle)', marginTop: '4px', display: 'block' }}>
-                This badge will be visible to customers on the storefront product card.
-              </span>
             </div>
           </form>
         </Modal>

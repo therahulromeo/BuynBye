@@ -5,6 +5,7 @@ import {
   Trash2,
   FolderTree,
   Folder,
+  CornerDownRight,
 } from 'lucide-react';
 
 import PageHeader from '../components/layout/PageHeader';
@@ -21,6 +22,56 @@ import { categoryService } from '../services/categoryService';
 import { useToast } from '../context/ToastContext';
 import { formatDate } from '../utils/formatters';
 
+function isRootCategoryItem(cat) {
+  return !cat?.parent_category_id && !cat?.parent_name;
+}
+
+function buildHierarchicalCategories(list) {
+  if (!Array.isArray(list) || list.length === 0) return [];
+
+  const sorted = [...list].sort((a, b) => {
+    const typeA = Number(a.type_id) || Number(a.category_id) || 0;
+    const typeB = Number(b.type_id) || Number(b.category_id) || 0;
+    if (isRootCategoryItem(a) && isRootCategoryItem(b)) {
+      return (Number(a.category_id) || 0) - (Number(b.category_id) || 0);
+    }
+    return typeA - typeB || (Number(a.category_id) || 0) - (Number(b.category_id) || 0);
+  });
+
+  const visited = new Set();
+  const result = [];
+
+  const appendBranch = (cat, depth) => {
+    if (visited.has(cat.category_id)) return;
+    visited.add(cat.category_id);
+    result.push({ category: cat, depth });
+
+    const children = sorted.filter((child) => {
+      if (visited.has(child.category_id)) return false;
+      if (child.parent_category_id != null && child.parent_category_id !== '') {
+        return Number(child.parent_category_id) === Number(cat.category_id);
+      }
+      if (child.parent_name && cat.category_name) {
+        return child.parent_name.trim().toLowerCase() === cat.category_name.trim().toLowerCase();
+      }
+      return false;
+    });
+
+    children.forEach((child) => appendBranch(child, depth + 1));
+  };
+
+  sorted.filter(isRootCategoryItem).forEach((root) => appendBranch(root, 0));
+
+  // Append any remaining categories (e.g. matching search results whose parent was filtered out)
+  sorted.forEach((cat) => {
+    if (!visited.has(cat.category_id)) {
+      appendBranch(cat, isRootCategoryItem(cat) ? 0 : 1);
+    }
+  });
+
+  return result;
+}
+
 const Categories = () => {
   const toast = useToast();
   const [categories, setCategories] = useState([]);
@@ -32,7 +83,7 @@ const Categories = () => {
 
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(20);
 
   // Modal states
   const [modalOpen, setModalOpen] = useState(false);
@@ -144,8 +195,9 @@ const Categories = () => {
     (c) => !editingCategory || c.category_id !== editingCategory.category_id
   );
 
+  const hierarchicalCategories = buildHierarchicalCategories(categories);
   const startIndex = (currentPage - 1) * pageSize;
-  const paginatedCategories = categories.slice(startIndex, startIndex + pageSize);
+  const paginatedCategories = hierarchicalCategories.slice(startIndex, startIndex + pageSize);
 
   return (
     <div>
@@ -212,10 +264,33 @@ const Categories = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {paginatedCategories.map((cat) => (
-                    <tr key={cat.category_id}>
+                  {paginatedCategories.map(({ category: cat, depth }) => {
+                    const isRoot = isRootCategoryItem(cat);
+                    return (
+                    <tr
+                      key={cat.category_id}
+                      style={
+                        depth > 0
+                          ? { backgroundColor: 'rgba(248, 250, 252, 0.7)' }
+                          : undefined
+                      }
+                    >
                       <td>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-3)' }}>
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 'var(--spacing-3)',
+                            paddingLeft: depth > 0 ? `${Math.min(depth, 3) * 24}px` : 0,
+                          }}
+                        >
+                          {depth > 0 && (
+                            <CornerDownRight
+                              size={15}
+                              color="var(--color-text-subtle)"
+                              style={{ flexShrink: 0 }}
+                            />
+                          )}
                           <img
                             src={cat.image}
                             alt={cat.category_name}
@@ -228,7 +303,7 @@ const Categories = () => {
                             }}
                           />
                           <div>
-                            <div style={{ fontWeight: 600, color: 'var(--color-text-primary)' }}>
+                            <div style={{ fontWeight: isRoot ? 700 : 600, color: 'var(--color-text-primary)' }}>
                               {cat.category_name}
                             </div>
                             <span style={{ fontSize: '0.6875rem', color: 'var(--color-text-subtle)' }}>
@@ -320,20 +395,24 @@ const Categories = () => {
                           >
                             <Edit2 size={15} />
                           </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="btn-icon"
-                            onClick={() => setDeleteTarget(cat)}
-                            title="Delete Category"
-                            style={{ color: 'var(--color-danger)' }}
-                          >
-                            <Trash2 size={15} />
-                          </Button>
+                          {!isRoot && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="btn-icon"
+                              onClick={() => setDeleteTarget(cat)}
+                              title="Delete Category"
+                              aria-label={`Delete ${cat.category_name}`}
+                              style={{ color: 'var(--color-danger)' }}
+                            >
+                              <Trash2 size={15} />
+                            </Button>
+                          )}
                         </div>
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -341,8 +420,9 @@ const Categories = () => {
             <div style={{ padding: '0 var(--spacing-4)' }}>
               <Pagination
                 currentPage={currentPage}
-                totalItems={categories.length}
+                totalItems={hierarchicalCategories.length}
                 pageSize={pageSize}
+                pageSizeOptions={[10, 20, 50]}
                 onPageChange={setCurrentPage}
                 onPageSizeChange={(size) => {
                   setPageSize(size);

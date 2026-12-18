@@ -40,7 +40,7 @@ const Login = ({ initialMode = 'login' }) => {
   // Redirect if already logged in
   useEffect(() => {
     if (isAuthenticated) {
-      const from = location.state?.from?.pathname || '/dashboard';
+      const from = location.state?.from?.pathname || '/products';
       navigate(from, { replace: true });
     }
   }, [isAuthenticated, navigate, location]);
@@ -113,7 +113,7 @@ const Login = ({ initialMode = 'login' }) => {
         );
       }
 
-      const from = location.state?.from?.pathname || '/dashboard';
+      const from = location.state?.from?.pathname || '/products';
       navigate(from, { replace: true });
     } catch (err) {
       setErrorMessage(
