@@ -26,6 +26,13 @@ export const AuthProvider = ({ children }) => {
     return result;
   };
 
+  const register = async (payload) => {
+    const result = await authService.register(payload);
+    setAdmin(result.admin);
+    setToken(result.token);
+    return result;
+  };
+
   const logout = async () => {
     await authService.logout();
     setAdmin(null);
@@ -46,6 +53,7 @@ export const AuthProvider = ({ children }) => {
         isAuthenticated: !!token,
         loading,
         login,
+        register,
         logout,
         updateProfile,
       }}

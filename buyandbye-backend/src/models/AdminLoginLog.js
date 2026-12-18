@@ -6,8 +6,8 @@ const adminLoginLogSchema = new mongoose.Schema(
     email: { type: String, required: true, trim: true },
     status: {
       type: String,
-      enum: ['otp_requested', 'login_success', 'otp_failed'],
-      default: 'otp_requested',
+      enum: ['login_success', 'login_failed', 'otp_requested', 'otp_failed'],
+      default: 'login_success',
     },
     ip: { type: String, default: '' },
     login_at: { type: Date, default: Date.now },

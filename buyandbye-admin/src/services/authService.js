@@ -6,13 +6,43 @@ const LOG_KEY = 'buyandbye_admin_login_logs';
 const SESSION_KEY = 'buyandbye_admin_profile';
 const TOKEN_KEY = 'buyandbye_token';
 
+function extractAuthError(err) {
+  const msg = err.response?.data?.message || err.message || '';
+  if (/otp verification is required|send-otp|password-based authentication is disabled|registration is disabled/i.test(msg)) {
+    return new Error(
+      'The connected backend server is still running an older build. Please deploy the updated buyandbye-backend (or point VITE_API_BASE_URL to the local backend).'
+    );
+  }
+  return new Error(msg || 'Authentication request failed.');
+}
+
+function persistAdminSession(res, fallbackEmail) {
+  if (!res || !res.token || !res.admin) {
+    throw new Error(res?.message || 'Authentication failed.');
+  }
+
+  localStorage.setItem(TOKEN_KEY, res.token);
+  localStorage.setItem(SESSION_KEY, JSON.stringify(res.admin));
+
+  const logs = getStored(LOG_KEY, []);
+  logs.unshift({
+    name: res.admin.name || fallbackEmail,
+    email: res.admin.email || fallbackEmail,
+    status: 'login_success',
+    login_at: res.loginRecord?.login_at || new Date().toISOString(),
+  });
+  setStored(LOG_KEY, logs.slice(0, 50));
+
+  return { admin: res.admin, token: res.token };
+}
+
 /**
  * Authentication Service for BuyAndBye Admin
- * Email ID & Password authentication -> JWT session.
+ * Email Address & Password Login and Sign Up -> JWT session.
  */
 export const authService = {
   /**
-   * Authenticate administrator with Email ID and Password.
+   * Authenticate existing administrator with Email Address and Password.
    * @param {string} email
    * @param {string} password
    */
@@ -20,7 +50,7 @@ export const authService = {
     const cleanEmail = String(email || '').trim().toLowerCase();
     const rawPassword = String(password || '');
 
-    if (!cleanEmail) throw new Error('Please enter your Email ID.');
+    if (!cleanEmail) throw new Error('Please enter your Email Address.');
     if (!rawPassword) throw new Error('Please enter your password.');
 
     try {
@@ -28,26 +58,36 @@ export const authService = {
         email: cleanEmail,
         password: rawPassword,
       });
-
-      if (res && res.token && res.admin) {
-        localStorage.setItem(TOKEN_KEY, res.token);
-        localStorage.setItem(SESSION_KEY, JSON.stringify(res.admin));
-
-        const logs = getStored(LOG_KEY, []);
-        logs.unshift({
-          name: res.admin.name || cleanEmail,
-          email: res.admin.email || cleanEmail,
-          status: 'login_success',
-          login_at: res.loginRecord?.login_at || new Date().toISOString(),
-        });
-        setStored(LOG_KEY, logs.slice(0, 50));
-
-        return { admin: res.admin, token: res.token };
-      }
-      throw new Error(res?.message || 'Authentication failed.');
+      return persistAdminSession(res, cleanEmail);
     } catch (err) {
-      const msg = err.response?.data?.message || err.message;
-      throw new Error(msg);
+      throw extractAuthError(err);
+    }
+  },
+
+  /**
+   * Create a new administrator account with Email Address and Password.
+   * @param {{ name: string, email: string, password: string }} payload
+   */
+  async register({ name, email, password }) {
+    const cleanName = String(name || '').trim();
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    const rawPassword = String(password || '');
+
+    if (!cleanName) throw new Error('Please enter your full name.');
+    if (!cleanEmail) throw new Error('Please enter your Email Address.');
+    if (rawPassword.length < 6) {
+      throw new Error('Password must be at least 6 characters long.');
+    }
+
+    try {
+      const res = await api.post('/auth/register', {
+        name: cleanName,
+        email: cleanEmail,
+        password: rawPassword,
+      });
+      return persistAdminSession(res, cleanEmail);
+    } catch (err) {
+      throw extractAuthError(err);
     }
   },
 
@@ -129,8 +169,7 @@ export const authService = {
       }
       return res;
     } catch (err) {
-      const msg = err.response?.data?.message || err.message;
-      throw new Error(msg);
+      throw extractAuthError(err);
     }
   },
 };

@@ -49,6 +49,63 @@ async function ensureDefaultAdminRecord(email) {
   }
 }
 
+async function buildUniqueUsername(preferred, email) {
+  const baseRaw = String(preferred || email.split('@')[0] || 'admin')
+    .trim()
+    .replace(/[^a-zA-Z0-9._-]/g, '');
+  const base = baseRaw || 'admin';
+
+  if (!(await adminStore.findByUsername(base))) {
+    return base;
+  }
+
+  for (let i = 2; i <= 50; i += 1) {
+    const candidate = `${base}${i}`;
+    if (!(await adminStore.findByUsername(candidate))) {
+      return candidate;
+    }
+  }
+  return `${base}_${Date.now().toString().slice(-5)}`;
+}
+
+async function createSessionPayload(adminRecord, ip = '') {
+  const loginTime = new Date().toISOString();
+  try {
+    await loginLogStore.create({
+      name: adminRecord.name || adminRecord.username || adminRecord.email,
+      email: adminRecord.email,
+      status: 'login_success',
+      ip,
+      login_at: loginTime,
+    });
+  } catch (logErr) {
+    console.warn('[AuthController] loginLogStore.create failed:', logErr.message);
+  }
+
+  const safeAdmin = {
+    ...sanitizeAdmin(adminRecord),
+    last_login_at: loginTime,
+  };
+
+  const token = jwt.sign(
+    {
+      id: adminRecord.admin_id || 1,
+      username: adminRecord.username || 'admin',
+      name: adminRecord.name || 'Administrator',
+      email: adminRecord.email,
+      role: adminRecord.role || 'Administrator',
+    },
+    JWT_SECRET,
+    { expiresIn: '7d' }
+  );
+
+  return {
+    token,
+    loginRecord: { name: safeAdmin.name, email: safeAdmin.email, login_at: loginTime },
+    admin: safeAdmin,
+  };
+}
+
 export const authController = {
   /**
    * Administrator Email & Password Login
@@ -64,7 +121,7 @@ export const authController = {
       if (!cleanIdentifier || !password) {
         return res.status(400).json({
           success: false,
-          message: 'Email ID and password are required.',
+          message: 'Email address and password are required.',
         });
       }
 
@@ -77,7 +134,6 @@ export const authController = {
         adminRecord = await ensureDefaultAdminRecord(normalizedEmail);
       }
 
-      const loginTime = new Date().toISOString();
       const passwordValid = adminRecord
         ? await verifyPassword(password, adminRecord.password_tray)
         : false;
@@ -89,7 +145,7 @@ export const authController = {
             email: adminRecord?.email || normalizedEmail,
             status: 'login_failed',
             ip: req.ip || '',
-            login_at: loginTime,
+            login_at: new Date().toISOString(),
           });
         } catch (logErr) {
           console.warn('[AuthController] loginLogStore.create failed:', logErr.message);
@@ -97,45 +153,15 @@ export const authController = {
 
         return res.status(401).json({
           success: false,
-          message: 'Invalid Email ID or password.',
+          message: 'Invalid email address or password.',
         });
       }
 
-      try {
-        await loginLogStore.create({
-          name: adminRecord.name || adminRecord.username || adminRecord.email,
-          email: adminRecord.email,
-          status: 'login_success',
-          ip: req.ip || '',
-          login_at: loginTime,
-        });
-      } catch (logErr) {
-        console.warn('[AuthController] loginLogStore.create failed:', logErr.message);
-      }
-
-      const safeAdmin = {
-        ...sanitizeAdmin(adminRecord),
-        last_login_at: loginTime,
-      };
-
-      const token = jwt.sign(
-        {
-          id: adminRecord.admin_id || 1,
-          username: adminRecord.username || 'admin',
-          name: adminRecord.name || 'Administrator',
-          email: adminRecord.email,
-          role: adminRecord.role || 'Administrator',
-        },
-        JWT_SECRET,
-        { expiresIn: '7d' }
-      );
-
+      const session = await createSessionPayload(adminRecord, req.ip || '');
       return res.json({
         success: true,
-        message: `Welcome, ${safeAdmin.name || safeAdmin.email}! Access granted to BuyAndBye Admin Portal.`,
-        token,
-        loginRecord: { name: safeAdmin.name, email: safeAdmin.email, login_at: loginTime },
-        admin: safeAdmin,
+        message: `Welcome, ${session.admin.name || session.admin.email}! Access granted to BuyAndBye Admin Portal.`,
+        ...session,
       });
     } catch (error) {
       next(error);
@@ -143,14 +169,74 @@ export const authController = {
   },
 
   /**
-   * Disabled — single admin portal, no public registration
-   * POST /api/auth/register
+   * Administrator Account Sign Up (Email Address & Password)
+   * POST /api/auth/register | POST /api/auth/signup
    */
-  async register(req, res) {
-    return res.status(403).json({
-      success: false,
-      message: 'Administrator registration is disabled.',
-    });
+  async register(req, res, next) {
+    try {
+      const cleanEmail = String(req.body?.email || '').trim().toLowerCase();
+      const password = String(req.body?.password || '');
+      const cleanName = String(req.body?.name || '').trim();
+      const preferredUsername = String(req.body?.username || '').trim();
+
+      if (!cleanEmail || !password) {
+        return res.status(400).json({
+          success: false,
+          message: 'Email address and password are required.',
+        });
+      }
+
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Please enter a valid email address.',
+        });
+      }
+
+      if (password.length < 6) {
+        return res.status(400).json({
+          success: false,
+          message: 'Password must be at least 6 characters long.',
+        });
+      }
+
+      const existingByEmail = await adminStore.findByEmail(cleanEmail);
+      if (existingByEmail) {
+        return res.status(409).json({
+          success: false,
+          message: 'An administrator account with this email address already exists.',
+        });
+      }
+
+      if (preferredUsername && (await adminStore.findByUsername(preferredUsername))) {
+        return res.status(409).json({
+          success: false,
+          message: 'This username is already taken.',
+        });
+      }
+
+      const username = await buildUniqueUsername(preferredUsername, cleanEmail);
+      const hashedPassword = await bcrypt.hash(password, 10);
+      const displayName = cleanName || cleanEmail.split('@')[0];
+
+      const createdAdmin = await adminStore.create({
+        username,
+        password: hashedPassword,
+        name: displayName,
+        email: cleanEmail,
+        role: 'Administrator',
+        avatar: '',
+      });
+
+      const session = await createSessionPayload(createdAdmin, req.ip || '');
+      return res.status(201).json({
+        success: true,
+        message: `Account created! Welcome to BuyAndBye Admin, ${session.admin.name}.`,
+        ...session,
+      });
+    } catch (error) {
+      next(error);
+    }
   },
 
   /**

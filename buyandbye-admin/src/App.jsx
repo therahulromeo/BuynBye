@@ -24,8 +24,10 @@ function App() {
       <AuthProvider>
         <ToastProvider>
           <Routes>
-            {/* Public Auth Route */}
+            {/* Public Auth Routes */}
             <Route path="/login" element={<Login />} />
+            <Route path="/signup" element={<Login initialMode="signup" />} />
+            <Route path="/register" element={<Login initialMode="signup" />} />
 
             {/* Authenticated Admin Management Routes */}
             <Route path="/" element={<AdminLayout />}>

@@ -81,6 +81,10 @@ export function initStore() {
   }
 }
 
+function escapeRegex(str) {
+  return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 // ==========================================
 // ADMINS
 // ==========================================
@@ -90,7 +94,7 @@ export const adminStore = {
     const clean = username.trim();
 
     if (isMongoConnected()) {
-      const doc = await Admin.findOne({ username: new RegExp(`^${clean}$`, 'i') }).lean();
+      const doc = await Admin.findOne({ username: new RegExp(`^${escapeRegex(clean)}$`, 'i') }).lean();
       if (doc) return doc;
     }
 
@@ -126,7 +130,7 @@ export const adminStore = {
     if (!email) return null;
     const clean = email.trim().toLowerCase();
     if (isMongoConnected()) {
-      const doc = await Admin.findOne({ email: new RegExp(`^${clean}$`, 'i') }).lean();
+      const doc = await Admin.findOne({ email: new RegExp(`^${escapeRegex(clean)}$`, 'i') }).lean();
       if (doc) return doc;
     }
     return store.admins.find((a) => (a.email || '').toLowerCase() === clean) || null;
@@ -134,6 +138,10 @@ export const adminStore = {
 
   async create(data) {
     let newId = 1;
+    const cleanEmail = data.email
+      ? data.email.trim().toLowerCase()
+      : `${data.username.trim().toLowerCase()}@buyandbye.com`;
+
     if (isMongoConnected()) {
       const last = await Admin.findOne().sort({ admin_id: -1 }).lean();
       if (last && last.admin_id) newId = last.admin_id + 1;
@@ -143,7 +151,7 @@ export const adminStore = {
         username: data.username.trim(),
         password_tray: data.password || data.password_tray,
         name: data.name ? data.name.trim() : data.username.trim(),
-        email: data.email ? data.email.trim() : `${data.username.trim()}@buyandbye.com`,
+        email: cleanEmail,
         role: data.role || 'Administrator',
         avatar: data.avatar || '',
       });
@@ -160,7 +168,7 @@ export const adminStore = {
       username: data.username.trim(),
       password_tray: data.password || data.password_tray,
       name: data.name ? data.name.trim() : data.username.trim(),
-      email: data.email ? data.email.trim() : `${data.username.trim()}@buyandbye.com`,
+      email: cleanEmail,
       role: data.role || 'Administrator',
       avatar: data.avatar || '',
       created_at: new Date().toISOString(),
@@ -173,7 +181,7 @@ export const adminStore = {
 };
 
 export const loginLogStore = {
-  async create({ name, email, status = 'otp_requested', ip = '', login_at = new Date().toISOString() }) {
+  async create({ name, email, status = 'login_success', ip = '', login_at = new Date().toISOString() }) {
     if (isMongoConnected()) {
       const created = await AdminLoginLog.create({
         name: (name || '').trim(),
